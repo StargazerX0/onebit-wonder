@@ -1,0 +1,9 @@
+build/
+*.o
+*.bin
+*.npy
+*.f32
+*.i32
+*.rgb
+__pycache__/
+*.pyc

@@ -1,0 +1,6 @@
+file,N,K,threshold,gpus,W,LG,seconds,pairs,pairs_per_s,hits,overflowed_chunks
+$DATA/fp/pubchem_ecfp4_1024_10M.bin,10000000,1024,9/10,1,2,6,12.551,5.0000e+13,3.9837e+12,9315878,0
+$DATA/fp/pubchem_ecfp4_1024_10M.bin,10000000,1024,9/10,8,2,6,2.165,5.0000e+13,2.3098e+13,9315878,0
+$DATA/fp/pubchem_ecfp4_1024_100M.bin,100000000,1024,tanimoto>=9/10,8,1,2,154.816,5.0000e+15,3.2296e+13,1951224901,1
+$DATA/fp/pubchem_ecfp4_1024_100M.bin,100000000,1024,tanimoto>=9/10,8,1,2,159.426,5.0000e+15,3.1362e+13,1951224901,0
+$DATA/fp/pubchem_ecfp4_1024_100M.bin,100000000,1024,tanimoto>=9/10,1,1,2,1166.522,5.0000e+15,4.2862e+12,1951224901,0

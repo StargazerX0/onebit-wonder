@@ -1,0 +1,5 @@
+desc,S,gap,n_map_desc,n_query_desc,n_query_frames,maxdist,ratio,frames_per_launch,ms_per_frame_throughput,comparisons_per_s,ms_per_frame_latency_mean,ms_per_frame_latency_median,exact
+$DATA/orb/data/desc_00.bin,1400,100,2798418,6077067,3041,50,0.00,64,2.7477,2.0427e+12,3.1701,3.0844,1
+$DATA/orb/data/desc_02.bin,3500,100,6983834,2112675,1061,50,0.00,64,5.3815,2.5925e+12,5.7873,5.7833,1
+$DATA/orb/data/desc_05.bin,1100,100,2199998,3115005,1561,50,0.00,64,2.2989,1.9183e+12,2.7249,2.6548,1
+$DATA/orb/data/desc_06.bin,400,100,799249,1201985,601,50,0.00,64,0.7276,2.2194e+12,0.7649,0.7469,1

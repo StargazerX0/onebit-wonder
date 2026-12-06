@@ -1,0 +1,5 @@
+loaded 1000000 x 1024-bit fingerprints (mean popcount 37.8, min 1, max 171), sorted + packed in 0.3 s
+ALL-PAIRS: N=1000000 K=1024 Tanimoto>=4/5  GPUs=1  time 0.155 s  pairs 5.0000e+11  -> 3.2243e+12 pairs/s (3.2243e+12 per GPU)  hits=965462  stored=965462  overflowed_chunks=0
+hit histogram (Tanimoto bin : count):  [0.80,+0.05) : 440810  [0.85,+0.05) : 157493  [0.90,+0.05) : 72905  [0.95,+0.05) : 55224  [1.00] : 239030
+VERIFY (CPU brute force, 83.0 s, 6.023e+09 pairs/s on 208 threads): reference hits 965462, GPU hits 965462 -> IDENTICAL
+SAMPLE CHECK: 1000000 random pairs re-computed on CPU (2 of them hits): 0 disagreements; 965462 stored hits re-computed: 0 wrong -> OK

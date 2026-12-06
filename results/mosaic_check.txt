@@ -1,0 +1,3 @@
+CHECK N=1000000 tiles=2040 frames=480: tensor-core vs CUDA-core top-1 mismatches: 0 of 979200; tensor-core vs CPU brute force (from thumbnails, L1 via thermometer code): 0 of 30720 -> PASS
+CHECK N=10000000 tiles=5600 frames=20: tensor-core vs CUDA-core top-1 mismatches: 0 of 112000; tensor-core vs CPU brute force (from thumbnails, L1 via thermometer code): 0 of 1280 -> PASS
+CHECK N=100000000 tiles=5600 frames=3: tensor-core vs CUDA-core top-1 mismatches: 0 of 16800; tensor-core vs CPU brute force (from thumbnails, L1 via thermometer code): 0 of 192 -> PASS

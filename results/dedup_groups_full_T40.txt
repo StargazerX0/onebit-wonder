@@ -1,0 +1,5 @@
+N=9151755 T=40 pairs_used=311549 (file 736437, outside N 0)
+groups=153542 images_in_groups=356483 removed_by_keep=202941 (2.218% of N)
+group size histogram: 2:128962, 3:15299, 4:4054, 5:2311, 6:1666, 7:354, 8:215, 9:228, 10:116, 11:72, 12:53, 13:30, 14:25, 15:15, 16:17, 17:16, 18:10, 19:10, 20:13, 21:9, 22:6, 23:9, 24:2, 25:4, 27:3, 28:5, 29:6, 30:1, 31:4, 32:2, 33:2, 35:1, 37:1, 43:1, 44:1, 46:1, 48:1, 49:1, 50:2, 61:1, 69:1, 73:1, 78:1, 83:1, 93:1, 100:1, 109:1, 110:1, 122:1, 127:1, 169:1, 299:1, 668:1
+largest groups: g870(size 668, row 21356), g722(size 299, row 18070), g864(size 169, row 21273), g513(size 127, row 13085), g1026(size 122, row 24979), g401(size 110, row 10448), g36(size 109, row 854), g332(size 100, row 8837), g5155(size 93, row 130433), g133(size 83, row 3294)
+wrote $DATA/dedup/full_T40_groups.npy, $DATA/dedup/full_T40_keep.npy, $DATA/dedup/full_T40_stats.json  (1.31 s)

@@ -1,0 +1,2 @@
+gallery 10000000 items loaded+encoded on 1 GPU(s) in 10.6 s
+CHECK N=10000000 tiles=5600 frames=20: tensor-core vs CUDA-core top-1 mismatches: 0 of 112000; tensor-core vs CPU brute force (from thumbnails, L1 via thermometer code): 0 of 1280 -> PASS

@@ -1,0 +1,196 @@
+B_wgmma    N=8 G=1 wg/blk=1             blk/SM=1  thr=128     0.6155 s  1.4054e+14 bit-MAC/s      281.1 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=1             blk/SM=2  thr=128     0.3337 s  2.5928e+14 bit-MAC/s      518.6 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=1             blk/SM=4  thr=128     0.1841 s  4.6995e+14 bit-MAC/s      939.9 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=2             blk/SM=1  thr=256     0.3341 s  2.5897e+14 bit-MAC/s      517.9 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=2             blk/SM=2  thr=256     0.1799 s  4.8096e+14 bit-MAC/s      961.9 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=2             blk/SM=4  thr=256     0.1224 s  7.0679e+14 bit-MAC/s     1413.6 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=4             blk/SM=1  thr=512     0.1768 s  4.8947e+14 bit-MAC/s      978.9 TOPs/s
+B_wgmma    N=8 G=1 wg/blk=4             blk/SM=2  thr=512     0.1198 s  7.2215e+14 bit-MAC/s     1444.3 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=1             blk/SM=1  thr=128     0.2382 s  3.6318e+14 bit-MAC/s      726.4 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=1             blk/SM=2  thr=128     0.1208 s  7.1631e+14 bit-MAC/s     1432.6 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=1             blk/SM=4  thr=128     0.0706 s  1.2259e+15 bit-MAC/s     2451.9 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=2             blk/SM=1  thr=256     0.1446 s  5.9842e+14 bit-MAC/s     1196.8 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=2             blk/SM=2  thr=256     0.0871 s  9.9382e+14 bit-MAC/s     1987.6 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=2             blk/SM=4  thr=256     0.0570 s  1.5188e+15 bit-MAC/s     3037.6 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=4             blk/SM=1  thr=512     0.0749 s  1.1547e+15 bit-MAC/s     2309.4 TOPs/s
+B_wgmma    N=8 G=4 wg/blk=4             blk/SM=2  thr=512     0.0627 s  1.3808e+15 bit-MAC/s     2761.6 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=1            blk/SM=1  thr=128     0.3074 s  2.8146e+14 bit-MAC/s      562.9 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=1            blk/SM=2  thr=128     0.1683 s  5.1402e+14 bit-MAC/s     1028.0 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=1            blk/SM=4  thr=128     0.0912 s  9.4855e+14 bit-MAC/s     1897.1 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=2            blk/SM=1  thr=256     0.1676 s  5.1611e+14 bit-MAC/s     1032.2 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=2            blk/SM=2  thr=256     0.0926 s  9.3456e+14 bit-MAC/s     1869.1 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=2            blk/SM=4  thr=256     0.0621 s  1.3926e+15 bit-MAC/s     2785.2 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=4            blk/SM=1  thr=512     0.0904 s  9.5672e+14 bit-MAC/s     1913.4 TOPs/s
+B_wgmma    N=16 G=1 wg/blk=4            blk/SM=2  thr=512     0.0611 s  1.4170e+15 bit-MAC/s     2833.9 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=1            blk/SM=1  thr=128     0.1211 s  7.1435e+14 bit-MAC/s     1428.7 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=1            blk/SM=2  thr=128     0.0623 s  1.3898e+15 bit-MAC/s     2779.7 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=1            blk/SM=4  thr=128     0.0331 s  2.6186e+15 bit-MAC/s     5237.2 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=2            blk/SM=1  thr=256     0.0747 s  1.1592e+15 bit-MAC/s     2318.3 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=2            blk/SM=2  thr=256     0.0435 s  1.9907e+15 bit-MAC/s     3981.5 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=2            blk/SM=4  thr=256     0.0309 s  2.8047e+15 bit-MAC/s     5609.4 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=4            blk/SM=1  thr=512     0.0397 s  2.1789e+15 bit-MAC/s     4357.7 TOPs/s
+B_wgmma    N=16 G=4 wg/blk=4            blk/SM=2  thr=512     0.0339 s  2.5539e+15 bit-MAC/s     5107.7 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=1            blk/SM=1  thr=128     0.1569 s  5.5123e+14 bit-MAC/s     1102.5 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=1            blk/SM=2  thr=128     0.0875 s  9.8874e+14 bit-MAC/s     1977.5 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=1            blk/SM=4  thr=128     0.0472 s  1.8351e+15 bit-MAC/s     3670.1 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=2            blk/SM=1  thr=256     0.0868 s  9.9719e+14 bit-MAC/s     1994.4 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=2            blk/SM=2  thr=256     0.0472 s  1.8351e+15 bit-MAC/s     3670.1 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=2            blk/SM=4  thr=256     0.0325 s  2.6641e+15 bit-MAC/s     5328.2 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=4            blk/SM=1  thr=512     0.0490 s  1.7655e+15 bit-MAC/s     3530.9 TOPs/s
+B_wgmma    N=32 G=1 wg/blk=4            blk/SM=2  thr=512     0.0319 s  2.7154e+15 bit-MAC/s     5430.8 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=1            blk/SM=1  thr=128     0.0637 s  1.3593e+15 bit-MAC/s     2718.5 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=1            blk/SM=2  thr=128     0.0358 s  2.4178e+15 bit-MAC/s     4835.6 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=1            blk/SM=4  thr=128     0.0181 s  4.7869e+15 bit-MAC/s     9573.9 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=2            blk/SM=1  thr=256     0.0404 s  2.1443e+15 bit-MAC/s     4288.6 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=2            blk/SM=2  thr=256     0.0260 s  3.3321e+15 bit-MAC/s     6664.2 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=2            blk/SM=4  thr=256     0.0183 s  4.7275e+15 bit-MAC/s     9455.0 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=4            blk/SM=1  thr=512     0.0222 s  3.8969e+15 bit-MAC/s     7793.8 TOPs/s
+B_wgmma    N=32 G=4 wg/blk=4            blk/SM=2  thr=512     0.0195 s  4.4444e+15 bit-MAC/s     8888.8 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=1            blk/SM=1  thr=128     0.0863 s  1.0023e+15 bit-MAC/s     2004.6 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=1            blk/SM=2  thr=128     0.0490 s  1.7648e+15 bit-MAC/s     3529.7 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=1            blk/SM=4  thr=128     0.0255 s  3.4013e+15 bit-MAC/s     6802.6 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=2            blk/SM=1  thr=256     0.0492 s  1.7605e+15 bit-MAC/s     3521.0 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=2            blk/SM=2  thr=256     0.0274 s  3.1601e+15 bit-MAC/s     6320.2 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=2            blk/SM=4  thr=256     0.0186 s  4.6675e+15 bit-MAC/s     9335.1 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=4            blk/SM=1  thr=512     0.0278 s  3.1085e+15 bit-MAC/s     6217.0 TOPs/s
+B_wgmma    N=64 G=1 wg/blk=4            blk/SM=2  thr=512     0.0181 s  4.7826e+15 bit-MAC/s     9565.2 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=1            blk/SM=1  thr=128     0.0371 s  2.3332e+15 bit-MAC/s     4666.4 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=1            blk/SM=2  thr=128     0.0192 s  4.5082e+15 bit-MAC/s     9016.4 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=1            blk/SM=4  thr=128     0.0125 s  6.9405e+15 bit-MAC/s    13881.0 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=2            blk/SM=1  thr=256     0.0243 s  3.5611e+15 bit-MAC/s     7122.2 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=2            blk/SM=2  thr=256     0.0126 s  6.8793e+15 bit-MAC/s    13758.6 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=2            blk/SM=4  thr=256     0.0126 s  6.9131e+15 bit-MAC/s    13826.3 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=4            blk/SM=1  thr=512     0.0129 s  6.7340e+15 bit-MAC/s    13468.0 TOPs/s
+B_wgmma    N=64 G=4 wg/blk=4            blk/SM=2  thr=512     0.0127 s  6.8497e+15 bit-MAC/s    13699.4 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=1           blk/SM=1  thr=128     0.0519 s  1.6677e+15 bit-MAC/s     3335.3 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=1           blk/SM=2  thr=128     0.0315 s  2.7456e+15 bit-MAC/s     5491.3 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=1           blk/SM=4  thr=128     0.0164 s  5.2656e+15 bit-MAC/s    10531.3 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=2           blk/SM=1  thr=256     0.0316 s  2.7368e+15 bit-MAC/s     5473.6 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=2           blk/SM=2  thr=256     0.0167 s  5.1753e+15 bit-MAC/s    10350.6 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=2           blk/SM=4  thr=256     0.0166 s  5.2222e+15 bit-MAC/s    10444.4 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=4           blk/SM=1  thr=512     0.0173 s  4.9932e+15 bit-MAC/s     9986.5 TOPs/s
+B_wgmma    N=128 G=1 wg/blk=4           blk/SM=2  thr=512     0.0172 s  5.0342e+15 bit-MAC/s    10068.4 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=1           blk/SM=1  thr=128     0.0247 s  3.5139e+15 bit-MAC/s     7027.7 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=1           blk/SM=2  thr=128     0.0128 s  6.7842e+15 bit-MAC/s    13568.4 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=1           blk/SM=4  thr=128     0.0119 s  7.2976e+15 bit-MAC/s    14595.2 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=2           blk/SM=1  thr=256     0.0180 s  4.8276e+15 bit-MAC/s     9655.3 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=2           blk/SM=2  thr=256     0.0117 s  7.4372e+15 bit-MAC/s    14874.5 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=2           blk/SM=4  thr=256     0.0119 s  7.3611e+15 bit-MAC/s    14722.3 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=4           blk/SM=1  thr=512     0.0117 s  7.4444e+15 bit-MAC/s    14888.9 TOPs/s
+B_wgmma    N=128 G=4 wg/blk=4           blk/SM=2  thr=512     0.0117 s  7.4734e+15 bit-MAC/s    14946.7 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=1           blk/SM=1  thr=128     0.0296 s  2.9224e+15 bit-MAC/s     5844.8 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=1           blk/SM=2  thr=128     0.0154 s  5.6365e+15 bit-MAC/s    11273.0 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=1           blk/SM=4  thr=128     0.0198 s  4.3854e+15 bit-MAC/s     8770.7 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=2           blk/SM=1  thr=256     0.0204 s  4.2370e+15 bit-MAC/s     8474.0 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=2           blk/SM=2  thr=256     0.0204 s  4.2448e+15 bit-MAC/s     8489.5 TOPs/s
+B_wgmma    N=256 G=1 wg/blk=2           blk/SM=4  thr=256     0.0205 s  4.2474e+15 bit-MAC/s     8494.8 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=1           blk/SM=1  thr=128     0.0173 s  5.0066e+15 bit-MAC/s    10013.2 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=1           blk/SM=2  thr=128     0.0113 s  7.6865e+15 bit-MAC/s    15372.9 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=1           blk/SM=4  thr=128     0.0170 s  5.1321e+15 bit-MAC/s    10264.3 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=2           blk/SM=1  thr=256     0.0142 s  6.1123e+15 bit-MAC/s    12224.6 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=2           blk/SM=2  thr=256     0.0143 s  6.1102e+15 bit-MAC/s    12220.3 TOPs/s
+B_wgmma    N=256 G=4 wg/blk=2           blk/SM=4  thr=256     0.0144 s  6.1094e+15 bit-MAC/s    12218.8 TOPs/s
+A_mma.sync U=1 warps/blk=1              blk/SM=1  thr=32      2.5723 s  3.3631e+14 bit-MAC/s      672.6 TOPs/s
+A_mma.sync U=2 warps/blk=1              blk/SM=1  thr=32      1.3189 s  6.5591e+14 bit-MAC/s     1311.8 TOPs/s
+A_mma.sync U=4 warps/blk=1              blk/SM=1  thr=32      0.6728 s  1.2859e+15 bit-MAC/s     2571.7 TOPs/s
+A_mma.sync U=8 warps/blk=1              blk/SM=1  thr=32      0.7030 s  1.2306e+15 bit-MAC/s     2461.2 TOPs/s
+A_mma.sync U=1 warps/blk=4              blk/SM=1  thr=128     0.6427 s  1.3460e+15 bit-MAC/s     2692.0 TOPs/s
+A_mma.sync U=2 warps/blk=4              blk/SM=1  thr=128     0.3302 s  2.6198e+15 bit-MAC/s     5239.6 TOPs/s
+A_mma.sync U=4 warps/blk=4              blk/SM=1  thr=128     0.1692 s  5.1138e+15 bit-MAC/s    10227.5 TOPs/s
+A_mma.sync U=8 warps/blk=4              blk/SM=1  thr=128     0.1772 s  4.8819e+15 bit-MAC/s     9763.9 TOPs/s
+A_mma.sync U=1 warps/blk=8              blk/SM=1  thr=256     0.3307 s  2.6163e+15 bit-MAC/s     5232.5 TOPs/s
+A_mma.sync U=2 warps/blk=8              blk/SM=1  thr=256     0.1704 s  5.0761e+15 bit-MAC/s    10152.2 TOPs/s
+A_mma.sync U=4 warps/blk=8              blk/SM=1  thr=256     0.1619 s  5.3417e+15 bit-MAC/s    10683.4 TOPs/s
+A_mma.sync U=8 warps/blk=8              blk/SM=1  thr=256     0.1619 s  5.3416e+15 bit-MAC/s    10683.3 TOPs/s
+A_mma.sync U=1 warps/blk=1              blk/SM=2  thr=32      1.2903 s  6.7045e+14 bit-MAC/s     1340.9 TOPs/s
+A_mma.sync U=2 warps/blk=1              blk/SM=2  thr=32      0.6601 s  1.3105e+15 bit-MAC/s     2621.0 TOPs/s
+A_mma.sync U=4 warps/blk=1              blk/SM=2  thr=32      0.3370 s  2.5673e+15 bit-MAC/s     5134.5 TOPs/s
+A_mma.sync U=8 warps/blk=1              blk/SM=2  thr=32      0.3533 s  2.4483e+15 bit-MAC/s     4896.6 TOPs/s
+A_mma.sync U=1 warps/blk=4              blk/SM=2  thr=128     0.3297 s  2.6239e+15 bit-MAC/s     5247.9 TOPs/s
+A_mma.sync U=2 warps/blk=4              blk/SM=2  thr=128     0.1704 s  5.0781e+15 bit-MAC/s    10156.2 TOPs/s
+A_mma.sync U=4 warps/blk=4              blk/SM=2  thr=128     0.1622 s  5.3342e+15 bit-MAC/s    10668.3 TOPs/s
+A_mma.sync U=8 warps/blk=4              blk/SM=2  thr=128     0.1620 s  5.3409e+15 bit-MAC/s    10681.8 TOPs/s
+A_mma.sync U=1 warps/blk=8              blk/SM=2  thr=256     0.1721 s  5.0279e+15 bit-MAC/s    10055.9 TOPs/s
+A_mma.sync U=2 warps/blk=8              blk/SM=2  thr=256     0.1681 s  5.1467e+15 bit-MAC/s    10293.4 TOPs/s
+A_mma.sync U=4 warps/blk=8              blk/SM=2  thr=256     0.1619 s  5.3421e+15 bit-MAC/s    10684.1 TOPs/s
+A_mma.sync U=8 warps/blk=8              blk/SM=2  thr=256     0.1619 s  5.3421e+15 bit-MAC/s    10684.2 TOPs/s
+A_mma.sync U=1 warps/blk=1              blk/SM=4  thr=32      0.6477 s  1.3356e+15 bit-MAC/s     2671.2 TOPs/s
+A_mma.sync U=2 warps/blk=1              blk/SM=4  thr=32      0.3324 s  2.6028e+15 bit-MAC/s     5205.6 TOPs/s
+A_mma.sync U=4 warps/blk=1              blk/SM=4  thr=32      0.1699 s  5.0922e+15 bit-MAC/s    10184.4 TOPs/s
+A_mma.sync U=8 warps/blk=1              blk/SM=4  thr=32      0.1775 s  4.8740e+15 bit-MAC/s     9748.0 TOPs/s
+A_mma.sync U=1 warps/blk=4              blk/SM=4  thr=128     0.1716 s  5.0405e+15 bit-MAC/s    10081.1 TOPs/s
+A_mma.sync U=2 warps/blk=4              blk/SM=4  thr=128     0.1706 s  5.0714e+15 bit-MAC/s    10142.7 TOPs/s
+A_mma.sync U=4 warps/blk=4              blk/SM=4  thr=128     0.1620 s  5.3411e+15 bit-MAC/s    10682.2 TOPs/s
+A_mma.sync U=8 warps/blk=4              blk/SM=4  thr=128     0.1620 s  5.3409e+15 bit-MAC/s    10681.8 TOPs/s
+A_mma.sync U=1 warps/blk=8              blk/SM=4  thr=256     0.1758 s  4.9219e+15 bit-MAC/s     9843.8 TOPs/s
+A_mma.sync U=2 warps/blk=8              blk/SM=4  thr=256     0.1677 s  5.1586e+15 bit-MAC/s    10317.3 TOPs/s
+A_mma.sync U=4 warps/blk=8              blk/SM=4  thr=256     0.1627 s  5.3169e+15 bit-MAC/s    10633.8 TOPs/s
+A_mma.sync U=8 warps/blk=8              blk/SM=4  thr=256     0.1627 s  5.3170e+15 bit-MAC/s    10634.1 TOPs/s
+A_mma.sync U=1 warps/blk=1              blk/SM=8  thr=32      0.3305 s  2.6178e+15 bit-MAC/s     5235.5 TOPs/s
+A_mma.sync U=2 warps/blk=1              blk/SM=8  thr=32      0.1704 s  5.0782e+15 bit-MAC/s    10156.4 TOPs/s
+A_mma.sync U=4 warps/blk=1              blk/SM=8  thr=32      0.1619 s  5.3419e+15 bit-MAC/s    10683.9 TOPs/s
+A_mma.sync U=8 warps/blk=1              blk/SM=8  thr=32      0.1619 s  5.3423e+15 bit-MAC/s    10684.6 TOPs/s
+A_mma.sync U=1 warps/blk=4              blk/SM=8  thr=128     0.1791 s  4.8290e+15 bit-MAC/s     9658.0 TOPs/s
+A_mma.sync U=2 warps/blk=4              blk/SM=8  thr=128     0.1704 s  5.0768e+15 bit-MAC/s    10153.6 TOPs/s
+A_mma.sync U=4 warps/blk=4              blk/SM=8  thr=128     0.1621 s  5.3366e+15 bit-MAC/s    10673.1 TOPs/s
+A_mma.sync U=8 warps/blk=4              blk/SM=8  thr=128     0.1621 s  5.3362e+15 bit-MAC/s    10672.5 TOPs/s
+A_mma.sync U=1 warps/blk=8              blk/SM=8  thr=256     0.1762 s  4.9089e+15 bit-MAC/s     9817.9 TOPs/s
+A_mma.sync U=2 warps/blk=8              blk/SM=8  thr=256     0.1664 s  5.1978e+15 bit-MAC/s    10395.6 TOPs/s
+A_mma.sync U=4 warps/blk=8              blk/SM=8  thr=256     0.1621 s  5.3381e+15 bit-MAC/s    10676.2 TOPs/s
+A_mma.sync U=8 warps/blk=8              blk/SM=8  thr=256     0.1620 s  5.3387e+15 bit-MAC/s    10677.3 TOPs/s
+A_mma.sync U=1 warps/blk=1              blk/SM=16 thr=32      0.1718 s  5.0354e+15 bit-MAC/s    10070.7 TOPs/s
+A_mma.sync U=2 warps/blk=1              blk/SM=16 thr=32      0.1707 s  5.0678e+15 bit-MAC/s    10135.5 TOPs/s
+A_mma.sync U=4 warps/blk=1              blk/SM=16 thr=32      0.1621 s  5.3379e+15 bit-MAC/s    10675.8 TOPs/s
+A_mma.sync U=8 warps/blk=1              blk/SM=16 thr=32      0.1620 s  5.3390e+15 bit-MAC/s    10678.0 TOPs/s
+A_mma.sync U=1 warps/blk=4              blk/SM=16 thr=128     0.1788 s  4.8383e+15 bit-MAC/s     9676.5 TOPs/s
+A_mma.sync U=2 warps/blk=4              blk/SM=16 thr=128     0.1694 s  5.1058e+15 bit-MAC/s    10211.6 TOPs/s
+A_mma.sync U=4 warps/blk=4              blk/SM=16 thr=128     0.1621 s  5.3374e+15 bit-MAC/s    10674.7 TOPs/s
+A_mma.sync U=8 warps/blk=4              blk/SM=16 thr=128     0.1621 s  5.3368e+15 bit-MAC/s    10673.6 TOPs/s
+C_popc32   R=4                          blk/SM=1  thr=256     0.1724 s  1.2843e+14 bit-MAC/s      256.9 TOPs/s
+C_popc32   R=8                          blk/SM=1  thr=256     0.1749 s  1.2664e+14 bit-MAC/s      253.3 TOPs/s
+C_popc32   R=16                         blk/SM=1  thr=256     0.1709 s  1.2960e+14 bit-MAC/s      259.2 TOPs/s
+C_popc64   R=4                          blk/SM=1  thr=256     0.3539 s  1.2517e+14 bit-MAC/s      250.3 TOPs/s
+C_popc64   R=8                          blk/SM=1  thr=256     0.3407 s  1.3002e+14 bit-MAC/s      260.0 TOPs/s
+C_popc64   R=16                         blk/SM=1  thr=256     0.3382 s  1.3095e+14 bit-MAC/s      261.9 TOPs/s
+C_popc32   R=4                          blk/SM=1  thr=512     0.3328 s  1.3308e+14 bit-MAC/s      266.2 TOPs/s
+C_popc32   R=8                          blk/SM=1  thr=512     0.3323 s  1.3328e+14 bit-MAC/s      266.6 TOPs/s
+C_popc32   R=16                         blk/SM=1  thr=512     0.3314 s  1.3365e+14 bit-MAC/s      267.3 TOPs/s
+C_popc64   R=4                          blk/SM=1  thr=512     0.6674 s  1.3273e+14 bit-MAC/s      265.5 TOPs/s
+C_popc64   R=8                          blk/SM=1  thr=512     0.6626 s  1.3368e+14 bit-MAC/s      267.4 TOPs/s
+C_popc64   R=16                         blk/SM=1  thr=512     0.6618 s  1.3385e+14 bit-MAC/s      267.7 TOPs/s
+C_popc32   R=4                          blk/SM=1  thr=1024    0.6611 s  1.3400e+14 bit-MAC/s      268.0 TOPs/s
+C_popc32   R=8                          blk/SM=1  thr=1024    0.6608 s  1.3406e+14 bit-MAC/s      268.1 TOPs/s
+C_popc32   R=16                         blk/SM=1  thr=1024    0.6591 s  1.3440e+14 bit-MAC/s      268.8 TOPs/s
+C_popc64   R=4                          blk/SM=1  thr=1024    1.3259 s  1.3362e+14 bit-MAC/s      267.2 TOPs/s
+C_popc64   R=8                          blk/SM=1  thr=1024    1.3175 s  1.3447e+14 bit-MAC/s      268.9 TOPs/s
+C_popc64   R=16                         blk/SM=1  thr=1024    1.3175 s  1.3447e+14 bit-MAC/s      268.9 TOPs/s
+C_popc32   R=4                          blk/SM=2  thr=256     0.3430 s  1.2914e+14 bit-MAC/s      258.3 TOPs/s
+C_popc32   R=8                          blk/SM=2  thr=256     0.3378 s  1.3113e+14 bit-MAC/s      262.3 TOPs/s
+C_popc32   R=16                         blk/SM=2  thr=256     0.3370 s  1.3142e+14 bit-MAC/s      262.8 TOPs/s
+C_popc64   R=4                          blk/SM=2  thr=256     0.6833 s  1.2965e+14 bit-MAC/s      259.3 TOPs/s
+C_popc64   R=8                          blk/SM=2  thr=256     0.6754 s  1.3116e+14 bit-MAC/s      262.3 TOPs/s
+C_popc64   R=16                         blk/SM=2  thr=256     0.6711 s  1.3200e+14 bit-MAC/s      264.0 TOPs/s
+C_popc32   R=4                          blk/SM=2  thr=512     0.6644 s  1.3332e+14 bit-MAC/s      266.6 TOPs/s
+C_popc32   R=8                          blk/SM=2  thr=512     0.6634 s  1.3353e+14 bit-MAC/s      267.1 TOPs/s
+C_popc32   R=16                         blk/SM=2  thr=512     0.6619 s  1.3383e+14 bit-MAC/s      267.7 TOPs/s
+C_popc64   R=4                          blk/SM=2  thr=512     1.3323 s  1.3297e+14 bit-MAC/s      265.9 TOPs/s
+C_popc64   R=8                          blk/SM=2  thr=512     1.3232 s  1.3389e+14 bit-MAC/s      267.8 TOPs/s
+C_popc64   R=16                         blk/SM=2  thr=512     1.3220 s  1.3401e+14 bit-MAC/s      268.0 TOPs/s
+C_popc32   R=4                          blk/SM=2  thr=1024    1.3210 s  1.3411e+14 bit-MAC/s      268.2 TOPs/s
+C_popc32   R=8                          blk/SM=2  thr=1024    1.3207 s  1.3415e+14 bit-MAC/s      268.3 TOPs/s
+C_popc32   R=16                         blk/SM=2  thr=1024    1.3178 s  1.3444e+14 bit-MAC/s      268.9 TOPs/s
+C_popc64   R=4                          blk/SM=2  thr=1024    2.6494 s  1.3374e+14 bit-MAC/s      267.5 TOPs/s
+C_popc64   R=8                          blk/SM=2  thr=1024    2.6338 s  1.3453e+14 bit-MAC/s      269.1 TOPs/s
+C_popc64   R=16                         blk/SM=2  thr=1024    2.6343 s  1.3451e+14 bit-MAC/s      269.0 TOPs/s
+C_popc32   R=4                          blk/SM=4  thr=256     0.6767 s  1.3090e+14 bit-MAC/s      261.8 TOPs/s
+C_popc32   R=8                          blk/SM=4  thr=256     0.6711 s  1.3201e+14 bit-MAC/s      264.0 TOPs/s
+C_popc32   R=16                         blk/SM=4  thr=256     0.6716 s  1.3191e+14 bit-MAC/s      263.8 TOPs/s
+C_popc64   R=4                          blk/SM=4  thr=256     1.3531 s  1.3093e+14 bit-MAC/s      261.9 TOPs/s
+C_popc64   R=8                          blk/SM=4  thr=256     1.3462 s  1.3161e+14 bit-MAC/s      263.2 TOPs/s
+C_popc64   R=16                         blk/SM=4  thr=256     1.3387 s  1.3235e+14 bit-MAC/s      264.7 TOPs/s
+C_popc32   R=4                          blk/SM=4  thr=512     1.3277 s  1.3344e+14 bit-MAC/s      266.9 TOPs/s
+C_popc32   R=8                          blk/SM=4  thr=512     1.3256 s  1.3365e+14 bit-MAC/s      267.3 TOPs/s
+C_popc32   R=16                         blk/SM=4  thr=512     1.3229 s  1.3392e+14 bit-MAC/s      267.8 TOPs/s
+C_popc64   R=4                          blk/SM=4  thr=512     2.6626 s  1.3308e+14 bit-MAC/s      266.2 TOPs/s
+C_popc64   R=8                          blk/SM=4  thr=512     2.6449 s  1.3397e+14 bit-MAC/s      267.9 TOPs/s
+C_popc64   R=16                         blk/SM=4  thr=512     2.6426 s  1.3408e+14 bit-MAC/s      268.2 TOPs/s

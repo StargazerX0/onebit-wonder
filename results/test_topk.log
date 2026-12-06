@@ -1,0 +1,18 @@
+M=100   N=5000    K=768   k=10   pat=0 cap=1024  overflow=0 : ok
+M=300   N=60000   K=1024  k=100  pat=0 cap=1024  overflow=0 : ok
+M=65    N=20000   K=256   k=1    pat=0 cap=1024  overflow=0 : ok
+M=100   N=5000    K=768   k=10   pat=1 cap=1024  overflow=0 : ok
+M=300   N=60000   K=1024  k=100  pat=1 cap=1024  overflow=0 : ok
+M=65    N=20000   K=256   k=1    pat=1 cap=1024  overflow=0 : ok
+M=100   N=5000    K=768   k=10   pat=2 cap=1024  overflow=0 : ok
+M=300   N=60000   K=1024  k=100  pat=2 cap=1024  overflow=0 : ok
+M=65    N=20000   K=256   k=1    pat=2 cap=1024  overflow=0 : ok
+M=100   N=5000    K=768   k=10   pat=3 cap=1024  overflow=0 : ok
+M=300   N=60000   K=1024  k=100  pat=3 cap=4096  overflow=0 : ok
+M=65    N=20000   K=256   k=1    pat=3 cap=1024  overflow=0 : ok
+M=200   N=200000  K=768   k=1000 pat=0 cap=8192  overflow=0 : ok
+M=1000  N=300000  K=768   k=10   pat=0 cap=1024  overflow=0 : ok
+M=64    N=100     K=300   k=10   pat=0 cap=1024  overflow=0 : ok
+M=10    N=50      K=256   k=100  pat=0 cap=1024  overflow=0 : ok
+M=500   N=100003  K=1000  k=37   pat=1 cap=1024  overflow=0 : ok
+ALL TOPK TESTS PASSED

@@ -1,0 +1,8 @@
+side 0 (1-bit tensor core): 96 searches, mean 0.904 ms -> 1106.05 fps  [N=1000000, tiles=2040, 2.040e+09 comparisons/frame]
+side 0 (1-bit tensor core): 120 searches, mean 11.340 ms -> 88.19 fps  [N=10000000, tiles=5600, 5.600e+10 comparisons/frame]
+side 0 (1-bit tensor core): 48 searches, mean 108.647 ms -> 9.20 fps  [N=100000000, tiles=5600, 5.600e+11 comparisons/frame]
+side 0 (1-bit tensor core): 144 searches, mean 11.583 ms -> 86.33 fps  [N=10000000, tiles=5600, 5.600e+10 comparisons/frame]
+side 1 (CUDA cores): 14 searches, mean 438.570 ms -> 2.28 fps  [N=10000000, tiles=5600, 5.600e+10 comparisons/frame]
+side 0 (1-bit tensor core): 80 searches, mean 108.741 ms -> 9.20 fps  [N=100000000, tiles=5600, 5.600e+11 comparisons/frame]
+side 1 (CUDA cores): 3 searches, mean 4430.049 ms -> 0.23 fps  [N=100000000, tiles=5600, 5.600e+11 comparisons/frame]
+side 0 (1-bit tensor core): 1 searches, mean 108.419 ms -> 9.22 fps  [N=100000000, tiles=5600, 5.600e+11 comparisons/frame]

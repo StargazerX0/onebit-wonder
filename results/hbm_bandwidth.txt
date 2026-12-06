@@ -1,0 +1,1 @@
+HBM read bandwidth (best): 3011.6 GB/s

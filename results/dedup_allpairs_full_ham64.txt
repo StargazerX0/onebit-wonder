@@ -1,0 +1,4 @@
+loaded 9151755 x 256-bit fingerprints (mean popcount 127.0, min 125, max 127), sorted + packed in 0.6 s
+ALL-PAIRS: N=9151755 K=256 Hamming<=64 (num=4 den=5)  GPUs=1  time 6.070 s  pairs 4.1877e+13  -> 6.8986e+12 pairs/s (6.8986e+12 per GPU)  hits=736437  stored=736437  overflowed_chunks=0
+hit histogram (Hamming distance : count): 0:16081 1:0 2:25540 3:0 4:13685 5:0 6:9571 7:0 8:9402 9:0 10:9687 11:0 12:10571 13:0 14:11554 15:0 16:12416 17:0 18:13477 19:0 20:14138 21:0 22:14945 23:0 24:15260 25:0 26:15581 27:0 28:15786 29:0 30:15933 31:0 32:16469 33:0 34:17008 35:0 36:17582 37:0 38:18070 39:0 40:18793 41:0 42:19377 43:0 44:20490 45:0 46:21527 47:0 48:23113 49:0 50:25209 51:0 52:28304 53:0 54:32030 55:0 56:35748 57:0 58:41598 59:0 60:48980 61:0 62:57894 63:0 64:70618
+SAMPLE CHECK: 1000000 random pairs re-computed on CPU (0 of them hits): 0 disagreements; 736437 stored hits re-computed: 0 wrong -> OK

@@ -1,0 +1,6 @@
+docs_file,N,Q,batch,k,ms,qps,bit_mac_per_s,overflow,exact
+$DATA/maxsim/enc/msmarco_2m/doc_codes.bin,2007011,6980,6980,1000,4181.059,1669.43,3.5133e+15,0,1
+$DATA/maxsim/enc/msmarco_2m/doc_codes.bin,2007011,6980,6980,100,4133.829,1688.51,3.5535e+15,0,1
+$DATA/maxsim/enc/msmarco_2m/doc_codes.bin,2007011,6980,6980,10,4120.100,1694.13,3.5653e+15,0,1
+$DATA/maxsim/enc/msmarco_2m/doc_codes.bin,2007011,6980,64,100,4184.024,1668.25,3.5108e+15,0,1
+$DATA/maxsim/enc/msmarco_2m/doc_codes.bin,2007011,6980,2,100,9433.345,739.93,1.5572e+15,0,1

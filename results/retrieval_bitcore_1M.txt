@@ -1,0 +1,15 @@
+N=1000000 D=1024 (K=1024 bits) Q=10000 batch=10000 | binarize+sort+pack+upload codes: 0.19 s (no index)
+binary + float rerank  k'=10    recall@10=0.5565  QPS=1055189  (9.48 ms per 10000-query batch; 1.055e+12 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=15    recall@10=0.6685  QPS=966888  (10.34 ms per 10000-query batch; 9.669e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=20    recall@10=0.7353  QPS=899535  (11.12 ms per 10000-query batch; 8.995e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=30    recall@10=0.8109  QPS=813050  (12.30 ms per 10000-query batch; 8.131e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=50    recall@10=0.8803  QPS=691449  (14.46 ms per 10000-query batch; 6.914e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=75    recall@10=0.9189  QPS=578759  (17.28 ms per 10000-query batch; 5.788e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=100   recall@10=0.9393  QPS=522095  (19.15 ms per 10000-query batch; 5.221e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=150   recall@10=0.9602  QPS=431248  (23.19 ms per 10000-query batch; 4.312e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=200   recall@10=0.9711  QPS=391611  (25.54 ms per 10000-query batch; 3.916e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=300   recall@10=0.9823  QPS=331848  (30.13 ms per 10000-query batch; 3.318e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=500   recall@10=0.9906  QPS=261662  (38.22 ms per 10000-query batch; 2.617e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=1000  recall@10=0.9966  QPS=167239  (59.79 ms per 10000-query batch; 1.672e+11 Hamming comparisons/s)  retried_batches_overflow=0
+binary + float rerank  k'=2000  recall@10=0.9987  QPS=88711  (112.73 ms per 10000-query batch; 8.871e+10 Hamming comparisons/s)  retried_batches_overflow=0
+binary only (no rerank) k'=10    recall@10=0.5565  QPS=1337179  (7.48 ms per 10000-query batch; 1.337e+12 Hamming comparisons/s)  retried_batches_overflow=0
