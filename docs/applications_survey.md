@@ -162,7 +162,8 @@ sum. This is structurally the engine's fused top-1, with a segment boundary.
   5.5 ms HBM. Versus Vespa's 2e8/s/core, one H100 does the work of ~4e4 CPU cores of Hamming MaxSim
   (8.7e12 / 2e8). This is crude: different K, and it ignores the epilogue.
 
-**Prior 1-bit TC work.** None found. Searches tried: "binary ColBERT tensor core", "Hamming MaxSim GPU",
+**Prior 1-bit TC work.** None found in this survey; a later, wider search found colsearch, which runs a fused
+MaxSim on H100 binary tensor cores with `mma.sync` (see [`maxsim_prior_work.md`](maxsim_prior_work.md)). Searches tried: "binary ColBERT tensor core", "Hamming MaxSim GPU",
 "late interaction MaxSim kernel GPU", "binary token embeddings late interaction". GPU MaxSim kernels found
 (Flash-MaxSim, TileMaxSim, erikkaum/maxsim) are FP16/INT8/PQ only. EMVB and Vespa use CPU bit ops.
 

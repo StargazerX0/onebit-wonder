@@ -1,0 +1,60 @@
+== k=1000 reps=2 ref=$DATA/maxsim/enc/msmarco_full/results/ref_binary_top1000.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 10.4 s (this is the whole 'index build')
+binary MaxSim exhaustive top-1000: 2719.65 ms for 6980 queries -> 2566.5 queries/s | per batch of 6980: mean 2719.654 ms, median 2719.652 ms, p99 2719.652 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-1000, download, merge): 2719.65 ms -> 2566.5 queries/s alone, 2.269e+10 query-doc scores/s, 1.320e+16 bit-MAC/s (padded slots)
+  check vs reference file: 6980 queries x top-1000: 0 doc mismatches, 0 score mismatches -> EXACT
+== k=10 kprime=10 kout=10 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp10_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.7 s, pack+upload 11.6 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-10: 2764.40 ms for 6980 queries -> 2525.0 queries/s | per batch of 6980: mean 2764.400 ms, median 2764.399 ms, p99 2764.399 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-10, download, merge): 2674.07 ms -> 2610.2 queries/s alone, 2.308e+10 query-doc scores/s, 1.342e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=10 -> top-10; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 90.32 ms -> 77277.0 queries/s alone
+== k=20 kprime=20 kout=20 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp20_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.7 s, pack+upload 11.7 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-20: 2834.42 ms for 6980 queries -> 2462.6 queries/s | per batch of 6980: mean 2834.423 ms, median 2834.419 ms, p99 2834.419 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-20, download, merge): 2675.60 ms -> 2608.8 queries/s alone, 2.307e+10 query-doc scores/s, 1.342e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=20 -> top-20; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 158.82 ms -> 43949.7 queries/s alone
+== k=50 kprime=50 kout=50 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp50_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.7 s, pack+upload 11.4 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-50: 3014.42 ms for 6980 queries -> 2315.5 queries/s | per batch of 6980: mean 3014.419 ms, median 3014.418 ms, p99 3014.418 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-50, download, merge): 2676.04 ms -> 2608.3 queries/s alone, 2.306e+10 query-doc scores/s, 1.341e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=50 -> top-50; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 338.38 ms -> 20627.9 queries/s alone
+== k=100 kprime=100 kout=100 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp100_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.4 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-100: 3378.34 ms for 6980 queries -> 2066.1 queries/s | per batch of 6980: mean 3378.341 ms, median 3378.338 ms, p99 3378.338 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-100, download, merge): 2680.03 ms -> 2604.5 queries/s alone, 2.303e+10 query-doc scores/s, 1.339e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=100 -> top-100; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 698.31 ms -> 9995.5 queries/s alone
+== k=200 kprime=200 kout=200 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp200_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.9 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-200: 4090.78 ms for 6980 queries -> 1706.3 queries/s | per batch of 6980: mean 4090.776 ms, median 4090.771 ms, p99 4090.771 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-200, download, merge): 2690.20 ms -> 2594.6 queries/s alone, 2.294e+10 query-doc scores/s, 1.334e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=200 -> top-200; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 1400.58 ms -> 4983.7 queries/s alone
+== k=500 kprime=500 kout=500 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp500_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.3 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-500: 6031.78 ms for 6980 queries -> 1157.2 queries/s | per batch of 6980: mean 6031.784 ms, median 6031.781 ms, p99 6031.781 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-500, download, merge): 2698.90 ms -> 2586.2 queries/s alone, 2.287e+10 query-doc scores/s, 1.330e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=500 -> top-500; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 3332.88 ms -> 2094.3 queries/s alone
+== k=1000 kprime=1000 kout=1000 reps=2 outrr=$DATA/maxsim/enc/msmarco_full/results/bitcore_rr_kp1000_g5.bin
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.4 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-1000: 8217.37 ms for 6980 queries -> 849.4 queries/s | per batch of 6980: mean 8217.372 ms, median 8217.371 ms, p99 8217.371 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-1000, download, merge): 2716.34 ms -> 2569.6 queries/s alone, 2.272e+10 query-doc scores/s, 1.322e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=1000 -> top-1000; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 5501.03 ms -> 1268.9 queries/s alone
+== k=100 kprime=100 kout=100 reps=1 batch=64
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.3 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-100: 7632.10 ms for 6980 queries -> 914.6 queries/s | per batch of 64: mean 69.383 ms, median 69.323 ms, p99 80.754 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-100, download, merge): 6221.06 ms -> 1122.0 queries/s alone, 9.920e+09 query-doc scores/s, 5.771e+15 bit-MAC/s (padded slots)
+  float rerank stage (kprime=100 -> top-100; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 1411.00 ms -> 4946.9 queries/s alone
+== k=100 kprime=100 kout=100 reps=1 batch=8 nq=512
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.7 s, pack+upload 11.3 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-100: 289.13 ms for 512 queries -> 1770.8 queries/s | per batch of 8: mean 4.518 ms, median 4.506 ms, p99 4.927 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-100, download, merge): 235.26 ms -> 2176.3 queries/s alone, 1.924e+10 query-doc scores/s, 1.119e+16 bit-MAC/s (padded slots)
+  float rerank stage (kprime=100 -> top-100; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 53.85 ms -> 9507.0 queries/s alone
+== k=100 kprime=100 kout=100 reps=1 batch=2 nq=512
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 3.8 s, pack+upload 11.3 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-100: 548.95 ms for 512 queries -> 932.7 queries/s | per batch of 2: mean 2.144 ms, median 2.139 ms, p99 2.257 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-100, download, merge): 440.82 ms -> 1161.5 queries/s alone, 1.027e+10 query-doc scores/s, 5.974e+15 bit-MAC/s (padded slots)
+  float rerank stage (kprime=100 -> top-100; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 108.11 ms -> 4735.9 queries/s alone
+== k=100 kprime=100 kout=100 reps=1 batch=1 nq=512
+  codes on GPU: 20.09 GB total (4.02 GB per GPU); load 4.0 s, pack+upload 11.3 s (this is the whole 'index build')
+END-TO-END (binarized queries in -> binary exhaustive -> float rerank -> results out) top-100: 1097.31 ms for 512 queries -> 466.6 queries/s | per batch of 1: mean 2.143 ms, median 2.132 ms, p99 2.337 ms | overflowed queries=0
+  binary stage (pack+upload queries, exhaustive top-100, download, merge): 873.20 ms -> 586.4 queries/s alone, 5.184e+09 query-doc scores/s, 3.016e+15 bit-MAC/s (padded slots)
+  float rerank stage (kprime=100 -> top-100; host gather of fp16 token vectors, fp32 SGEMM, max/sum, sort): 224.06 ms -> 2285.1 queries/s alone

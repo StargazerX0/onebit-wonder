@@ -12,10 +12,10 @@ HDR := $(wildcard kernels/*.h kernels/*.cuh apps/mosaic/*.h)
 
 TESTS   := test_layout test_engine test_topk test_thermo probe_layout
 BENCH   := microbench microbench_int8 bench_engine bench_popc membw membw_cpu cpu_baseline
-APPS    := allpairs gen_synth mosaic build_gallery gen_synth_mosaic retrieve gen_synth_retrieval phash lsh_baseline bruteforce_pairs maxsim
+APPS    := allpairs gen_synth mosaic build_gallery gen_synth_mosaic retrieve gen_synth_retrieval phash lsh_baseline bruteforce_pairs maxsim maxsim2
 EXAMPLE := example_top1
 # experiments need extra libraries (cuBLAS, zlib; AVX-512 for the CPU baselines) and are not part of `all`
-EXPERIMENTS := orb_reloc bitlinear minhash minhash_lsh liborbcpu.so
+EXPERIMENTS := orb_reloc bitlinear minhash minhash_lsh cpu_maxsim liborbcpu.so
 
 all: $(addprefix $(BUILD)/,$(TESTS) $(BENCH) $(APPS) $(EXAMPLE))
 experiments: $(addprefix $(BUILD)/,$(EXPERIMENTS))
@@ -48,11 +48,14 @@ SRC_phash               := apps/dedup/phash.cpp
 SRC_lsh_baseline        := apps/dedup/lsh_baseline.cpp
 SRC_bruteforce_pairs    := apps/dedup/bruteforce_pairs.cpp
 SRC_maxsim              := apps/maxsim/maxsim.cu
+SRC_maxsim2             := apps/maxsim/maxsim2.cu
+SRC_cpu_maxsim          := apps/maxsim/cpu_maxsim.cpp
 SRC_orb_reloc           := experiments/orb/orb_reloc.cu
 SRC_bitlinear           := experiments/bitlinear/bitlinear.cu
 SRC_minhash             := experiments/textdedup/minhash.cpp
 SRC_minhash_lsh         := experiments/textdedup/minhash_lsh.cpp
 LIBS_bitlinear          := -lcublas
+LIBS_maxsim2            := -lcublas
 LIBS_minhash            := -lz
 
 define RULE
@@ -66,7 +69,7 @@ $(BUILD)/liborbcpu.so: experiments/orb/orbcpu.cpp | $(BUILD)
 
 # regenerate the inline-PTX wgmma wrappers (the generated header is checked in)
 kernels/wgmma_b1_gen.h: kernels/gen_wgmma.py
-	python3 $< $@
+	python3 $< $@ kernels/wgmma_b1_anyn.h
 
 test: $(addprefix $(BUILD)/,test_layout test_engine test_topk test_thermo)
 	$(BUILD)/test_thermo

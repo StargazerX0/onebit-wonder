@@ -1,0 +1,4 @@
+batch  6980: 6980 queries in    225.7 ms  =  0.032 ms/query,  225.66 ms/batch,    30931 queries/s  bits identical to q_bits.bin: True
+batch    64: 6980 queries in   1150.5 ms  =  0.165 ms/query,   10.46 ms/batch,     6067 queries/s  bits identical to q_bits.bin: True
+batch     8: 1024 queries in    795.3 ms  =  0.777 ms/query,    6.21 ms/batch,     1288 queries/s  bits identical to q_bits.bin: True
+batch     1: 1024 queries in   5077.2 ms  =  4.958 ms/query,    4.96 ms/batch,      202 queries/s  bits identical to q_bits.bin: False

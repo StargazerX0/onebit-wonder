@@ -73,8 +73,10 @@ Observations:
   N=128 is insensitive to the number of warpgroups per block.
 - The `mma.sync` result (10,685 TOPs/s) agrees with the published GH200 number for the same 16x8x256 AND instruction
   (10,276 TOPs/s, arXiv 2505.03269, Table I). That paper does not define TOPs; we assume 1 bit-MAC = 2 ops, which is
-  consistent with its A100 figure of 4992 matching the NVIDIA data-sheet binary peak. We found no published `wgmma`
-  1-bit throughput number to compare the BGMMA result with.
+  consistent with its A100 figure of 4992 matching the NVIDIA data-sheet binary peak. For `wgmma`, the booltn project
+  publishes a 1-bit rate of 11.66 POPS on an H100 PCIe (97.5% of its measured instruction peak; see
+  [`prior_work.md`](prior_work.md), B.5). That figure is in a different unit and on a different H100 variant, and it
+  has not been reconciled with the 7.69e15 bit-MAC/s measured here.
 
 **SASS evidence.** Disassembly of the microbenchmark binary contains `BGMMA.64x{8,16,32,64,128,256}x256.AND.POPC`
 (31 instances each) and `BMMA.168256.AND.POPC` (243 instances), i.e. the PTX really lowers to the 1-bit tensor-core
@@ -447,175 +449,113 @@ python3 apps/retrieval/hnsw_baseline.py --tag 10M --lib faiss   # also --lib hns
 python3 apps/retrieval/plot_qps_recall.py                       # -> results/retrieval_qps_recall.{png,svg}
 ```
 
-### 5.5 Binary ColBERT MaxSim (exhaustive late interaction), 2M-passage subset
-
-> **Note.** The numbers below are for a **2,007,011-passage subset** of MS MARCO. Full-collection numbers (8.8M
-> passages) are not yet included and will be added. The figure of about 380 QPS for the full collection that appears
-> in [section 6](#6-estimates-and-published-third-party-numbers) is an **unmeasured linear extrapolation**, not a
-> measurement.
+### 5.5 Binary ColBERT MaxSim (exhaustive late interaction), full MS MARCO collection
 
 Mapping: each ColBERTv2 token vector is sign-binarized to 128 bits and stored as `[b, ~b]` (256 bits), so that
-popcount(q AND d) = 128 - Hamming and K=256 is exactly one `wgmma`. One document = one 128-column library tile
-(128-token slots), two queries (2 x 32 tokens) = one 64-row query tile; the epilogue (row max over 128 columns, sum over
-32 rows, top-k candidate buffer) is fused in registers. Code: [`../apps/maxsim/maxsim.cu`](../apps/maxsim/maxsim.cu).
+popcount(q AND d) = 128 - Hamming and K=256 is exactly one `wgmma`. Two queries (2 x 32 tokens) = one 64-row query tile.
+Documents are packed by length (a document with n tokens takes ceil(n/8) blocks of 8 token vectors; one `wgmma` covers
+whole documents of one length class); the epilogue (row max over a document's columns, sum over 32 rows, top-k candidate
+buffer) is fused in registers. An optional second stage re-ranks the k' binary candidates with float MaxSim (float16
+vectors gathered from host memory, FP32 SGEMM on the GPU). Code: [`../apps/maxsim/maxsim2.cu`](../apps/maxsim/maxsim2.cu).
 
-Data: ColBERTv2 (`colbert-ir/colbertv2.0`) encodings of a 2,007,011-passage subset (first 2M passages + all relevant
-passages of dev.small, doc_maxlen = 128, a truncation of the official default 180/220) and the 6,980 dev.small queries.
-Because it is a subset, absolute MRR (0.66) is much higher than full-collection literature values (0.397); only the
-relative comparison between methods on the same subset is meaningful.
+Data: ColBERTv2 (`colbert-ir/colbertv2.0`) encodings of all 8,841,823 MS MARCO passages (596,847,412 token vectors,
+mean 67.5 per passage, doc_maxlen = 180) and the 6,980 dev.small queries. H100 80GB HBM3, host 2 x Xeon Platinum 8481C.
+**QPS and latency exclude query encoding** (measured separately, below). Everything is measured on the same machine
+except rows marked *published*.
 
-**Throughput** (1 x H100, all 6,980 queries, exhaustive):
+**Batched throughput and quality** (all 6,980 queries in one batch):
 
-| Method | QPS |
-|---|---|
-| **Engine, binary MaxSim** (k = 1000 / 100 / 10, one batch of 6,980) | **1,669 / 1,689 / 1,694** (3.4e9 document scores/s; 3.5e15 bit-MAC/s) |
-| Engine, batch of 64 queries (k=100) | 1,668 |
-| Engine, batch of 2 queries (k=100) | 740 |
-| Binary MaxSim, own Triton FP16 kernel (same GPU) | 163.9 |
-| Binary MaxSim, PyTorch FP16 GEMM (same GPU) | 39.2 |
-| Float MaxSim exhaustive, own Triton FP16 kernel (same GPU) | 177.1 |
-| Float MaxSim exhaustive, PyTorch FP16 GEMM (same GPU) | 39.9 |
-
-The engine is 9.5-42x the FP16 implementations on the same GPU (1,690 vs 177.1 and 39.9 QPS).
-
-**Quality** (same subset):
-
-| Method | MRR@10 | R@100 | R@1000 |
-|---|---|---|---|
-| Binary MaxSim exhaustive (engine; identical to the torch binary reference) | 0.6318 | 0.9618 | 0.9920 |
-| Binary top-100 + float rerank | 0.6584 | 0.9618 | 0.9618 |
-| Binary top-1000 + float rerank | 0.6584 | 0.9678 | 0.9920 |
-| Float MaxSim exhaustive | 0.6584 | 0.9678 | 0.9928 |
-
-With a float rerank of the binary top-100, MRR@10 equals float exhaustive MaxSim (0.6584): quality is not lost.
-Correctness: for all 6,980 queries the top-1000 document ids and scores equal the torch reference.
-
-Raw files: [`../results/maxsim_bitcore.csv`](../results/maxsim_bitcore.csv) (engine), [`../results/maxsim_baselines.csv`](../results/maxsim_baselines.csv)
-(torch/Triton baselines, quality, rerank sweep, SciFact/FiQA sanity runs, and the published PLAID / ColBERTv2 rows,
-which are marked "PUBLISHED, not measured").
-
-```bash
-$BUILD/maxsim $DATA/maxsim/enc/msmarco_2m/doc_codes.bin 2007011 $DATA/maxsim/enc/msmarco_2m/q_codes.bin 6980 k=1000 \
-    ref=$DATA/maxsim/enc/msmarco_2m/results/ref_binary_top1000.bin refq=6980 csv=results/maxsim_bitcore.csv
-# data preparation, torch/Triton baselines and quality evaluation: apps/maxsim/README.md (baselines.py, verify.py)
-```
-
-### 5.6 Experiments
-
-These three are prototypes from the application survey ([`applications.md`](applications.md)). One partially holds (ORB),
-one holds but is not a speed win (text near-dup), one does not hold (BitNet-style layer).
-
-#### ORB descriptor relocalization against a whole map (robotics)
-
-KITTI odometry sequences 00/02/05/06; each query frame has about 2000 ORB descriptors (256 bits, K=256 with no padding);
-exact top-2 against all map descriptors + voting for the place. Code: [`../experiments/orb/orb_reloc.cu`](../experiments/orb/orb_reloc.cu).
-
-| Sequence | Map descriptors | Engine latency (single frame, mean) | Engine throughput (64 frames per launch) | Comparisons/s | CPU AVX-512 brute force, 32 threads (latency) | DBoW2 bag of words, single thread (latency) |
+| Configuration | QPS, 1 GPU | QPS, 6 GPUs | MRR@10 | R@50 | R@100 | R@1000 |
 |---|---|---|---|---|---|---|
-| 00 | 2.80M | 1.59 ms | 1.28 ms/frame | 4.4e12 | 56.8 ms | 1.28 ms |
-| 02 | 6.98M | 2.68 ms | 2.37 ms/frame | 5.9e12 | 140.2 ms | 1.58 ms |
-| 05 | 2.20M | 1.42 ms | 1.11 ms/frame | 4.0e12 | 44.3 ms | 1.26 ms |
-| 06 | 0.80M | 0.98 ms | 0.67 ms/frame | 2.4e12 | 18.1 ms | 1.17 ms |
+| Engine: binary exhaustive top-1000, no rerank | 540.7 | 3,085 | 0.3803 | 0.8517 | 0.9026 | 0.9792 |
+| Engine: binary top-10 + float rerank | 536.4 | 3,044 | 0.3949 | - | - | - |
+| Engine: binary top-20 + float rerank | 534.1 | 2,972 | 0.3980 | - | - | - |
+| Engine: binary top-50 + float rerank | 525.1 | 2,771 | 0.3988 | 0.8517 | - | - |
+| **Engine: binary top-100 + float rerank** | **509.5** | **2,485** | **0.3991** | 0.8661 | 0.9026 | - |
+| Engine: binary top-200 + float rerank | 480.6 | 2,104 | 0.3992 | 0.8668 | 0.9135 | - |
+| Engine: binary top-500 + float rerank | 412.1 | 1,351 | 0.3992 | 0.8677 | 0.9156 | - |
+| Engine: binary top-1000 + float rerank | 325.9 | 939 | 0.3992 | 0.8677 | 0.9161 | 0.9792 |
+| Float MaxSim exhaustive, own Triton FP16 kernel (corpus streamed from host memory) | 31.8 | - | 0.3992 | 0.8677 | 0.9160 | 0.9844 |
+| Float MaxSim exhaustive, PyTorch FP16 GEMM (1 GPU streamed / 4 GPUs resident) | 8.9 | 35.8 (4 GPUs) | 0.3993 | 0.8678 | 0.9160 | 0.9844 |
+| Binary MaxSim on +-1 FP16 vectors: Triton (1 GPU) / PyTorch (6 GPUs resident) | 35.9 | 47.4 | 0.3803 | 0.8517 | 0.9026 | 0.9792 |
+| CPU AVX-512 VPOPCNTDQ Hamming MaxSim, binary only: 104 cores / 32 threads / 1 thread | 19.5 / 7.5 / 0.247 | - | 0.3803 | | | |
+| ColBERTv2 paper (*published*, arXiv:2112.01488, Table 4) | - | - | 0.397 | 0.868 | - | 0.984 |
+| PLAID paper, k = 1000 (*published*, arXiv:2205.09707, Table 3; 1 x TITAN V, 38.4 ms per query) | 26 | - | 0.398 | - | 0.913 | 0.975 |
 
-The engine is 18-52x faster than the CPU brute force and comparable in latency to bag-of-words.
+A "-" in a recall column means the configuration returns fewer documents than the cutoff. Binary top-100 + float rerank
+on one GPU is 16x the FP16 Triton float kernel (509.5 vs 31.8 QPS) and 57x PyTorch (8.9 QPS) at the same MRR@10 to
+within 0.0002. Six GPUs give 5.7x for the binary stage, 4.9x end to end at k' = 100 and 2.9x at k' = 1000 (the
+host-side gather for the rerank does not scale with the GPUs). Sign binarization alone costs 0.019 MRR@10; the
+rerank recovers it, but Recall@1000 stays capped by the binary stage (0.9792 vs 0.9844).
 
-Quality (place recognition at 4 m: recall@1 / maximum recall at 100% precision / AP):
+**One query at a time, and PLAID on the same machine.** colbert-ai's PLAID search processes one query at a time, so
+this table is the like-for-like comparison; the batched table above is not. PLAID: official colbert-ai 0.2.22,
+nbits = 2, one H100, all 6,980 queries, 8 CPU threads. Engine: one H100, first 512 queries one at a time; quality
+columns from the same configuration over all queries.
 
-| Sequence | Engine (exact matching + voting) | DBoW2 bag of words | Exact CPU brute force | FAISS binary HNSW, efSearch=16 (descriptor recall) |
-|---|---|---|---|---|
-| 00 | 0.957 / 0.850 / 0.956 | 0.946 / 0.695 / 0.936 | 0.960 / 0.851 / 0.959 | 0.959 / 0.850 / 0.957 (0.81) |
-| 02 | 0.805 / 0.415 / 0.792 | 0.805 / 0.659 / 0.800 | 0.805 / 0.418 / 0.792 | 0.805 / 0.470 / 0.794 (0.77) |
-| 05 | 0.933 / 0.844 / 0.932 | 0.908 / 0.740 / 0.900 | 0.938 / 0.844 / 0.936 | 0.933 / 0.837 / 0.932 (0.83) |
-| 06 | 0.974 / 0.929 / 0.973 | 0.952 / 0.784 / 0.947 | 0.974 / 0.929 / 0.973 | 0.974 / 0.918 / 0.973 (0.89) |
+| Configuration | Search latency, mean / p99 | QPS (= 1000 / mean) | MRR@10 | R@100 | R@1000 |
+|---|---|---|---|---|---|
+| Engine, k' = 10, 1 GPU | 6.94 / 8.13 ms | 144 | 0.3949 | - | - |
+| Engine, k' = 100, 1 GPU | 7.23 / 7.37 ms | 138 | 0.3991 | 0.9026 | - |
+| Engine, k' = 1000, 1 GPU | 10.84 / 11.74 ms | 92 | 0.3992 | 0.9161 | 0.9792 |
+| Engine, k' = 10 / 100 / 1000, 6 GPUs (mean) | 1.54 / 1.86 / 5.55 ms | 649 / 537 / 180 | as above | | |
+| PLAID k = 10, defaults (ncells 1) | 6.5 / 9.6 ms | 154.5 | 0.3925 | - | - |
+| PLAID k = 100, defaults (ncells 2) | 9.0 / 14.0 ms | 111.5 | 0.3956 | 0.9059 | - |
+| PLAID k = 1000, defaults (ncells 4) | 16.1 / 26.4 ms | 62.1 | 0.3958 | 0.9125 | 0.9758 |
+| PLAID k = 1000, ncells 8, ndocs 16384 | 31.3 / 50.1 ms | 31.9 | 0.3960 | 0.9132 | 0.9835 |
+| PLAID `search_all` k = 10 / 100 / 1000 (includes batched query encoding) | - | 135 / 97 / 60 | as above | | |
+| CPU Hamming MaxSim, 104 cores, one query at a time (binary only) | 81 ms | 12.3 | 0.3803 | | |
 
-Raw files: [`../results/orb_bitcore.csv`](../results/orb_bitcore.csv) (engine timing), [`../results/orb_bitcore_radius.csv`](../results/orb_bitcore_radius.csv)
-(radius-limited variant, see [`negative_results.md`](negative_results.md) item 9), [`../results/orb_baselines.csv`](../results/orb_baselines.csv)
-(CPU brute force, FAISS flat, DBoW2, FAISS binary HNSW and IVF sweeps, with quality). The engine quality column is
-computed by `experiments/orb/eval_gpu.py` from the engine's match output; it **has no raw file in `results/`**.
+One query at a time the engine and PLAID are in the same latency range (6.9-10.8 ms vs 6.5-16.1 ms); the engine's
+MRR@10 is 0.002-0.004 higher, PLAID's highest-quality setting has the higher R@1000. A single query is bandwidth-bound
+(it reads 20 GB of codes). Engine batch-size sweep at k' = 100, per batch of 1 / 2 / 8 / 64 queries: 7.23 / 7.52 /
+18.8 / 130.6 ms on one GPU, 1.86 / 1.90 / 3.95 / 25.8 ms on six. "510 QPS vs 62-155 QPS" therefore compares batched
+throughput with one-query-at-a-time throughput.
 
-Caveats:
-- The quality advantage over bag of words (maximum recall at 100% precision is 10-15 points higher on 3 of 4
-  sequences, lower on sequence 02) comes from direct descriptor matching, not from exactness. The ANN baselines (FAISS
-  binary HNSW / IVF, CPU 32 threads) show that at 60-89% descriptor recall the place-recognition quality is already
-  almost the same as exact matching, at 1.2-3.6 ms per frame (HNSW efSearch=16). Against ANN the engine only keeps "no
-  index build" and being somewhat faster.
-- GPU and CPU brute force differ by <= 0.003 in the metrics because ties at equal distance are broken differently (the
-  distances themselves were checked to be identical).
-- Neither side does geometric verification, which is what a real SLAM system would add.
-- This is a server-side use: robots do not carry an H100.
+**Memory and build time.** Engine: no index; reading the codes 4 s, packing + upload 9 s on one GPU; 20.09 GB of GPU
+memory (9.55 GB on disk); **152.8 GB of float16 token vectors in host memory for the rerank**. PLAID: index build
+1,177.6 s on 6 H100s, index 22 GB. Fixed 128-slot layout for comparison: 36.2 GB and 350.5 QPS (timing only; 6 queries
+overflowed the candidate buffer, `exact = 0`). The binary stage runs at 2.8e15 bit-MAC/s on one GPU, 36% of the
+register-loop peak.
 
-```bash
-python3 experiments/orb/bow.py --threads 32     # DBoW2 baseline;   see experiments/orb/README.md and DATA.md
-python3 experiments/orb/bf.py  --threads 32     # exact CPU brute force, writes bf_top2_SS.bin
-python3 experiments/orb/ann.py --threads 32     # FAISS binary HNSW / IVF sweeps
-$BUILD/orb_reloc $DATA/orb/data/desc_00.bin $DATA/orb/data/frame_00.u32 1400 gap=100 ref=$DATA/orb/data/bf_top2_00.bin csv=results/orb_bitcore.csv
-$BUILD/orb_reloc ... radius=1 csv=results/orb_bitcore_radius.csv
-```
+**Query encoding** (ColBERTv2, one H100, not included above): 0.226 s for 6,980 queries in one batch; 10.5 ms per
+batch of 64; 6.2 ms per batch of 8; 4.96 ms per single query.
 
-#### Text near-duplicate detection on C4 (LLM training data)
+**Correctness.** For all 6,980 queries the binary top-1000 ids and scores equal the torch reference, on 1, 5 and 6
+GPUs; the Triton reference path and the CPU baseline give the same lists; the 1-GPU and 6-GPU rerank outputs are
+identical. The rerank (FP32 on FP16 vectors) is not element-exact against the FP16 reference rerank; MRR@10 differs by
+at most 0.0001.
 
-The unchanged `allpairs` program on 1-bit MinHash signatures: first 10M English C4 documents, 5-word shingles, 1024-bit
-one-bit MinHash, threshold Hamming <= 102 (the 1-bit estimate of Jaccard >= 0.8).
+**PLAID setup.** Only faiss-cpu was available, so colbert-ai's k-means was replaced by a GPU Lloyd k-means in torch
+(same objective and iteration count; empty clusters keep their centroid) and a process-group timeout was raised.
+Encoding, compression, the inverted file and search are the official code. The run reproduces the published quality
+(k = 1000: 0.3958 / 0.9125 / 0.9758 vs 0.398 / 0.913 / 0.975). The three PLAID default rows come from a rerun with at
+most one other process on the host; an earlier sweep with six concurrent processes agrees within 10%.
 
-| Method | Configuration | Time | Recall of J >= 0.80 pairs | Recall of J >= 0.85 pairs |
-|---|---|---|---|---|
-| **Engine (1 x H100), exact on the signatures** | 5e13 pairs | **12.74 s** (3.92e12 pairs/s) | 1.0 (definition) | 1.0 |
-| MinHash-LSH, CPU 16 threads | 14 bands x 8 rows | 2.7 s | 0.901 | 0.994 |
-| same | 9 x 13 | 1.2 s | 0.632 | 0.826 |
-| same | 20 x 5 | 4.7 s | 0.924 | 0.999 |
-| same | 32 x 4 | 8.7 s | 0.924 | 0.999 |
+Raw files: [`../results/maxsim_full_bitcore.csv`](../results/maxsim_full_bitcore.csv) (engine timings),
+[`../results/maxsim_full_bitcore_quality.txt`](../results/maxsim_full_bitcore_quality.txt) (engine quality),
+[`../results/maxsim_full_baselines.csv`](../results/maxsim_full_baselines.csv) (float / binary / CPU / PLAID baselines
+and published rows), `../results/maxsim_full_engine_*.log`, [`../results/maxsim_full_prep.txt`](../results/maxsim_full_prep.txt)
+(encoding, verification, PLAID index build), [`../results/maxsim_full_query_encoding.txt`](../results/maxsim_full_query_encoding.txt).
+Figure: [`../results/maxsim_full_qps_mrr.png`](../results/maxsim_full_qps_mrr.png).
 
-The engine finds 6,727,772 pairs at Hamming <= 102; 3,945,335 after removing degenerate signatures (the J >= 0.80
-ground truth). LSH time = bucketing + verification.
-
-Raw files: [`../results/textdedup_allpairs.csv`](../results/textdedup_allpairs.csv), [`../results/textdedup_allpairs_10M.txt`](../results/textdedup_allpairs_10M.txt),
-[`../results/textdedup_lsh.csv`](../results/textdedup_lsh.csv), [`../results/textdedup_recall.csv`](../results/textdedup_recall.csv),
-[`../results/textdedup_lsh_48t_contended.csv`](../results/textdedup_lsh_48t_contended.csv) (an earlier 48-thread run under heavy contention, much slower; kept for reference).
-
-Caveats:
-- **The engine is not faster than LSH here**: at a high threshold LSH has very few candidates and its cost is roughly
-  linear in N, while the engine is N^2. The engine's value is completeness (LSH 14x8 misses 10% and 9x13 misses 37%
-  of the J >= 0.8 pairs), i.e. an exact audit. See [`negative_results.md`](negative_results.md) item 8.
-- "Exact" refers to the 1-bit signatures. The LSH verification uses 32-bit MinHash; the two estimators differ near the
-  threshold, so the J >= 0.80 recall figures contain estimator noise; J >= 0.85 is the clean comparison.
-- LSH timings were taken on a heavily loaded machine (load average 155-228).
-- About 3% of short documents have degenerate signatures (most of the 1024 buckets filled by densification); ~3000
-  all-0 / all-1 signatures alone produce 2.2M Hamming = 0 false duplicate pairs (2,191,322 pairs at distance 0). 1-bit
-  signatures require filtering documents with abnormal popcount first.
-
-```bash
-# signatures and LSH baseline: experiments/textdedup/README.md (minhash, minhash_lsh, run_lsh.sh, recall_vs_exact.py)
-$BUILD/allpairs $DATA/textdedup/sig1bit_10M.bin 10000000 k=1024 ham=102 sample=1000000 csv=results/textdedup_allpairs.csv
-```
-
-#### BitNet-style ternary linear layer (LLM)
-
-W in {-1, 0, +1} is split into two bit masks Wp/Wn; B-bit activations into B bit planes;
-y = sum_b ±2^b (popc(x_b AND Wp) - popc(x_b AND Wn)), with subtraction and weighting fused in registers.
-Code: [`../experiments/bitlinear/bitlinear.cu`](../experiments/bitlinear/bitlinear.cu). M = 65536, N = K = 2560 unless noted;
-the output equals a CPU integer reference element by element in all rows.
-
-| Weights | Activation bits | Engine MAC/s | cuBLAS FP16 MAC/s | Engine / FP16 |
-|---|---|---|---|---|
-| ternary | 8 | 2.78e14 | 4.29e14 | 0.65x |
-| ternary | 4 | 4.81e14 | 4.26e14 | 1.13x |
-| ternary | 2 | 5.19e14 | 4.27e14 | 1.22x |
-| ternary | 1 | 5.23e14 | 4.27e14 | 1.22x |
-| binary (±1) | 1 | 5.77e14 | 3.74e14 | 1.54x |
-| binary (±1) | 8 | 3.62e14 | 4.27e14 | 0.85x |
-| ternary, N=6912 | 8 | 2.64e14 | 4.38e14 | 0.60x |
-| ternary, M=4096 | 8 | 2.23e14 | 2.95e14 | 0.76x |
-| ternary, M=4096 | 1 | 4.47e14 | 3.00e14 | 1.49x |
-
-For reference, the INT8 `wgmma` register-level peak is 9.71e14 MAC/s; every engine configuration is below it.
-**This does not pay off**: see [`negative_results.md`](negative_results.md) item 7 for why.
-
-Raw file: [`../results/bitlinear.csv`](../results/bitlinear.csv) (also cuBLAS FP32 columns).
+![QPS vs MRR@10 and Recall@100, full MS MARCO](../results/maxsim_full_qps_mrr.png)
 
 ```bash
-$BUILD/bitlinear 65536 2560 2560 8 mode=ternary csv=results/bitlinear.csv
-$BUILD/bitlinear 65536 2560 2560 1 mode=binary  csv=results/bitlinear.csv
+E=$DATA/maxsim/enc/msmarco_full
+$BUILD/maxsim2 $E gpus=0 k=1000 ref=$E/results/ref_binary_top1000.bin csv=results/maxsim_full_bitcore.csv
+$BUILD/maxsim2 $E gpus=0 k=100 kprime=100 kout=100 csv=results/maxsim_full_bitcore.csv
+# full sweep, baselines, PLAID and evaluation: apps/maxsim/README.md (run_full.sh, full_search.py, plaid_full.py)
 ```
+
+**Earlier subset run (fixed-slot prototype `maxsim`).** On a 2,007,011-passage subset (first 2M passages + all
+relevant passages of dev.small, doc_maxlen = 128, 128 token slots per document, binary stage only) the engine runs at
+1,669 / 1,689 / 1,694 QPS for k = 1000 / 100 / 10 (one batch of 6,980 queries), 1,668 QPS at batch 64 and 740 QPS at
+batch 2, against 177.1 QPS (float) and 163.9 QPS (binary) for the Triton FP16 kernel and 39-40 QPS for PyTorch on the
+same GPU. The subset contains every relevant passage but only 22.6% of the distractors, so its absolute quality
+(MRR@10 0.6318 binary, 0.6584 float and binary top-100 + rerank) is not comparable with full-collection values. Raw
+files: [`../results/maxsim_bitcore.csv`](../results/maxsim_bitcore.csv),
+[`../results/maxsim_baselines.csv`](../results/maxsim_baselines.csv).
 
 ---
 
@@ -624,17 +564,14 @@ $BUILD/bitlinear 65536 2560 2560 1 mode=binary  csv=results/bitlinear.csv
 Nothing in this section was measured by this project.
 
 **Estimates (not measured)**
-- Binary MaxSim on the full MS MARCO collection (8.8M passages): about 380 QPS and 36 GB of GPU memory, by **linear
-  extrapolation** of the 2M-subset throughput. Not measured; full-collection numbers will be added.
 - Exact near-duplicate all-pairs over 1e9 documents (1-bit MinHash, K=1024) on one GPU: about one day.
 
 **Published third-party numbers (not reproduced here)**
 - `mma.sync m16n8k256` 1-bit AND on GH200: 10,276 TOPs/s (arXiv 2505.03269, Table I); the same paper's A100 figure
   4992 matches the NVIDIA data-sheet binary peak.
 - PLAID ColBERTv2 on the full 8.8M-passage MS MARCO: 38.4 ms per query on a TITAN V GPU, MRR@10 0.398 (arXiv:2205.09707,
-  Table 3); vanilla ColBERTv2 MRR@10 0.397. Different hardware and a 4.4x larger collection: **not directly comparable**
-  with the 1,690 QPS measured here on the 2M subset. A same-machine PLAID run was attempted and not obtained
-  ([`negative_results.md`](negative_results.md) item 11). These rows are also in `maxsim_baselines.csv`, marked as published.
+  Table 3); ColBERTv2 MRR@10 0.397 (arXiv:2112.01488). These rows are in `maxsim_full_baselines.csv`, marked as
+  published. PLAID was also measured on this machine ([section 5.5](#55-binary-colbert-maxsim-exhaustive-late-interaction-full-ms-marco-collection)).
 - VAMP (CPU motion planning): tens of microseconds per trajectory on one core (published; see [`applications.md`](applications.md)).
 
 ---
@@ -652,7 +589,7 @@ Nothing in this section was measured by this project.
 | All-pairs fingerprints | 1e6: full CPU brute force (965,462 hits identical); 1e7 and 1e8: 1e6 random pairs recomputed + 1e6 stored hits recomputed | 0 differences | `allpairs_verify_1M.txt`, `allpairs_10M_t090.txt`, `allpairs_100M_8gpu.txt`, `allpairs_100M_1gpu.txt` |
 | Image dedup | 1e6 random pairs + all stored hits recomputed on CPU (9.15M set); 2M snapshot vs CPU brute force (35,159 pairs) | 0 differences | `dedup_allpairs_full_ham40.txt`, `dedup_allpairs_full_ham64.txt`; 2M check: no raw file |
 | Retrieval | recall@10 against exact float ground truth (FAISS `IndexFlatIP`); candidate-buffer overflow retries | 0 retried batches | `retrieval_bitcore_1M.txt`, `retrieval_bitcore_10M.txt` |
-| MaxSim | top-1000 ids and scores for all 6,980 queries vs torch binary reference; numpy popcount recheck of scores (`apps/maxsim/verify.py`) | identical (`exact = 1`) | [`../results/maxsim_bitcore.csv`](../results/maxsim_bitcore.csv) |
+| MaxSim | full collection: binary top-1000 ids and scores for all 6,980 queries vs torch binary reference on 1, 5 and 6 GPUs; numpy popcount recheck of the reference (`apps/maxsim/verify_full.py`); 2M subset likewise (`verify.py`) | identical (`exact = 1`); the float rerank is not element-exact | [`../results/maxsim_full_bitcore.csv`](../results/maxsim_full_bitcore.csv), `maxsim_full_engine_*.log`, [`../results/maxsim_bitcore.csv`](../results/maxsim_bitcore.csv) |
 | ORB | top-2 distances vs CPU brute force for all 12.51M query descriptors of the four sequences | identical (ids differ only on equal-distance ties) | `orb_bitcore.csv` (`exact = 1`) |
 | Text near-dup | 1M subset: pair list vs CPU brute force; 10M: 1e6 random pairs + 1e6 stored hits recomputed | identical / 0 differences | `textdedup_allpairs_10M.txt` (1M check: no raw file) |
 | BitNet-style layer | output vs CPU integer reference, element-wise | identical in every configuration | `bitlinear.csv` (`exact = 1`) |

@@ -31,11 +31,11 @@ All measured on NVIDIA H100 80GB (one GPU unless stated), K = 1024-bit vectors u
 | Video mosaic: 5,600 tiles per frame, exact nearest image in a gallery of 1e7 / 1e8 | 11.1 ms (90 fps) / 105.2 ms (9.5 fps); 8 GPUs at 1e8: 14.3 ms (70 fps) | `results/mosaic_demo_stats.json` |
 | Near-duplicate search over 9.15M photos (256-bit pHash, 4.19e13 pairs) | 6.1 s | `results/dedup_allpairs.csv` |
 | Binary embedding search + float re-rank, 1e7 x 1024-d, recall@10 = 0.993 | 98,587 QPS at batch 10,000 (FAISS HNSW on 104 CPU threads: 8,370 QPS at 0.990) | `results/retrieval_bitcore.csv`, `results/retrieval_hnsw.csv` |
-| Exhaustive binary ColBERT MaxSim, 2.0M-passage subset | 1,690 QPS (same-GPU FP16: 177 QPS) | `results/maxsim_bitcore.csv`, `results/maxsim_baselines.csv` |
+| Exhaustive binary ColBERT MaxSim over all 8.8M MS MARCO passages, no index: binary top-100 + float re-rank, batched | **510 QPS** on one GPU, 2,485 on six; MRR@10 0.3991 (float exhaustive 0.3993). Same-GPU FP16 kernel: 31.8 QPS. One query at a time: 7.2 ms, the same range as PLAID on the same machine (6.5-16.1 ms) | `results/maxsim_full_bitcore.csv`, `results/maxsim_full_baselines.csv` |
 
 Read these together with [Limitations](#limitations): the numbers are batch throughput on one hardware
 generation, and several comparisons are closer than the headline suggests (LSH for near-duplicates, HNSW for
-single queries).
+single queries, PLAID for one ColBERT query at a time).
 
 ![roofline](results/roofline.png)
 
@@ -93,7 +93,7 @@ Details: [docs/engine.md](docs/engine.md). Using it from your own code: [docs/ap
 
 ```
 kernels/      bitcore.cuh (engine), bitcore_topk.cuh (exact top-k), bitcore_pack.h (host packing),
-              wgmma_b1_gen.h (inline-PTX wrappers), popc_baseline.cuh (CUDA-core baseline), cpu_baseline.cpp (AVX-512)
+              wgmma_b1_gen.h, wgmma_b1_anyn.h (inline-PTX wrappers), popc_baseline.cuh (CUDA-core baseline), cpu_baseline.cpp (AVX-512)
 tests/        element-exact tests against the CPU: operand layout, engine modes, top-k, thermometer code
 bench/        microbenchmarks (wgmma b1 / mma.sync b1 / CUDA-core popc / INT8 wgmma), engine throughput, memory bandwidth, roofline
 examples/     minimal program using the API
@@ -112,7 +112,7 @@ assets/       demo video
 | [`apps/allpairs`](apps/allpairs) | exact Tanimoto / Hamming threshold self-join of fingerprints | 1e8 PubChem ECFP4: 159.4 s on 8 GPUs, 19.4 min on one; 1.95e9 hits | 8 GPUs give 7.3x; sparse fingerprints gain nothing (dense work, no pruning) |
 | [`apps/dedup`](apps/dedup) | near-duplicate images by exact all-pairs pHash-256 | 9.15M photos in 6.1 s; 153,542 duplicate groups; 50/50 sampled groups confirmed by eye | CPU LSH reaches 92% recall in 2.4 s; it is slower only near 100% recall |
 | [`apps/retrieval`](apps/retrieval) | sign-binarised embeddings: exact Hamming top-k', float re-rank | 1e7: 98,587 QPS at recall@10 0.993 (HNSW, 104 threads: 8,370) | batch throughput only: small batches are bandwidth-limited and single queries have no advantage |
-| [`apps/maxsim`](apps/maxsim) | exhaustive binary ColBERT late interaction | 2.0M passages: 1,690 QPS, 9.5-42x same-GPU FP16; binary top-100 + float re-rank matches float MRR@10 | 2M-passage subset; full-collection numbers are not in yet |
+| [`apps/maxsim`](apps/maxsim) | exhaustive binary ColBERT late interaction with float re-rank, no index | all 8.8M MS MARCO passages: 510 QPS batched (2,485 on 6 GPUs) at MRR@10 0.3991; 16x the same-GPU FP16 kernel | batched throughput only: one query at a time it is in PLAID's latency range (7.2 ms vs 6.5-16.1 ms on the same machine); the re-rank keeps 153 GB of float vectors in host memory (PLAID index: 22 GB) |
 
 Experiments ([`experiments/`](experiments)): exact ORB matching against a whole map (18-52x faster than CPU brute
 force, but approximate CPU search gives almost the same place-recognition quality); exact near-duplicate join of
@@ -149,13 +149,18 @@ Raw record: `results/hardware.txt`.
   threshold, not speed at every operating point.
 - **Top-k.** A candidate buffer can overflow on large blocks of identical vectors (reported; the caller retries
   with a larger buffer). For k >= 1000 the per-round compaction dominates.
-- **Multi-GPU is not linear** (7.3x on 8 GPUs for the 1e8 join) and every GPU holds its own slice or copy of the
-  library.
+- **Multi-GPU is not linear** (7.3x on 8 GPUs for the 1e8 join; 4.9x on 6 GPUs for ColBERT with re-rank) and every
+  GPU holds its own slice or copy of the library.
+- **ColBERT: batched, and memory-hungry.** The 510 QPS figure is batched throughput; PLAID (colbert-ai) searches one
+  query at a time, and in that mode the two are in the same latency range. The float re-rank reads 153 GB of float16
+  token vectors from host memory, against a 22 GB PLAID index; without it MRR@10 drops from 0.3991 to 0.3803. The
+  PLAID baseline uses a replaced k-means (see [apps/maxsim](apps/maxsim)).
 - **Not measured:** A100 (has 1-bit `mma.sync`, no `wgmma`), Blackwell (the PTX manual lists no 1-bit kind for
-  `tcgen05`; not checked on hardware), GH200, other driver / CUDA versions, GPU graph indexes (CAGRA), a
-  same-machine PLAID baseline.
-- The only literature cross-check is for `mma.sync` (10,685 TOPs/s here vs. 10,276 published for GH200); no public
-  1-bit `wgmma` throughput number was found to compare with.
+  `tcgen05`; not checked on hardware), GH200, other driver / CUDA versions, GPU graph indexes (CAGRA),
+  ColPali-length documents.
+- The only literature cross-check is for `mma.sync` (10,685 TOPs/s here vs. 10,276 published for GH200). For
+  `wgmma`, booltn publishes 11.66 POPS on an H100 PCIe; that figure is in a different unit and has not been
+  reconciled with the rate measured here.
 
 Ideas that failed, with measurements: [docs/negative_results.md](docs/negative_results.md).
 
@@ -173,6 +178,10 @@ This is not the first use of the 1-bit tensor core, nor of 1-bit `wgmma`. Detail
 - The Tensor-Core Beamformer / ccglib (arXiv:2505.03269): 1-bit `mma.sync` for beamforming, 10,276 TOPs/s on
   GH200; notes that XOR is gone on Hopper.
 - INT1 tensor-core polynomial multiplication for HQC (ePrint 2026/2538).
+- **Binary late interaction:** colsearch (fused MaxSim on H100 binary tensor cores with `mma.sync`, ternary
+  documents x 4 query bit-planes), Bi-ColBERT (AACL-IJCNLP 2022, XNOR-popcount MaxSim on the CPU), Milvus
+  `MAX_SIM_HAMMING`, Vespa (CPU Hamming MaxSim with float re-rank); PLAID for the pruned, indexed alternative.
+  Details: [docs/maxsim_prior_work.md](docs/maxsim_prior_work.md).
 - Popcount baselines: chemfp, FPSim2, FAISS binary indexes.
 
 What this repository adds is the combination of `wgmma` b1 + TMA + a fused register epilogue into an exact

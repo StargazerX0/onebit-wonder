@@ -13,16 +13,14 @@ included in this repository.
 | BEIR SciFact (5,183 docs, 300 test queries) | https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip | allenai/scifact `LICENSE.md`: claims/annotations "released under CC BY 4.0"; abstracts (corpus) "part of the Semantic Scholar S2ORC dataset and are licensed under ODC-By 1.0". |
 | BEIR FiQA-2018 (57,638 docs, 648 test queries) | https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip | BEIR README gives no licence; it states "It remains the user's responsibility to determine whether you as a user have permission to use the dataset". Treat as research-only. |
 
-## What was encoded (MS MARCO: **subset, not the full collection**)
+## What was encoded for the subset runs (`msmarco_2m`)
 
 `msmarco_2m` = passages with pid 0 ... 1,999,999 (in pid order) **plus** the 7,011 passages judged relevant in
 `qrels.dev.small.tsv` whose pid >= 2,000,000 (appended in ascending pid order) -> **N = 2,007,011 rows**.
 Row r < 2,000,000 has pid r; rows >= 2,000,000 map via `docids.txt`.
 
-Why not the full 8.84 M collection: disk and encoding time. The full collection needs 36 GB of codes plus about
-150 GB of fp16 token embeddings (8.84 M x ~66 tokens x 256 B), and tokenisation is CPU-bound: the measured end-to-end
-encoding throughput was 2.6 k docs/s on 4 GPUs while the CPUs were shared with other jobs (about 57 min for 8.8 M).
-Full-collection results are listed as not yet available in [README.md](README.md).
+The subset was used by the fixed-slot prototype `maxsim`. The full 8.84 M collection is encoded separately (variable
+length, `doc_maxlen = 180`); see [Full collection](#full-collection-encmsmarco_full) at the end of this file.
 
 Consequence: **all dev.small relevant passages are present but only 22.6 % of the distractors are**, so
 absolute MS MARCO numbers (MRR@10 0.658 float) are **much higher than full-collection numbers (published
@@ -60,7 +58,7 @@ BEIR SciFact and FiQA were encoded completely (doc text = `title + " " + text`, 
 At the published-comparable length (300) the encoder reproduces ColBERTv2 within 0.002 -> preprocessing is
 right. **doc_maxlen = 128 costs ~0.09 nDCG on SciFact (long abstracts, mean 114 kept tokens/doc at 128)
 and ~0.04 on FiQA**; for MS MARCO passages (mean 65.9 kept tokens) truncation at 128 affects few
-passages. Full-collection MS MARCO MRR@10 could not be measured (subset, see above).
+passages. Full-collection quality is in [README.md](README.md) (float exhaustive MRR@10 0.3993 at doc_maxlen 180).
 
 ## Directory layout
 
@@ -71,6 +69,7 @@ $M/model/                        colbert-ir/colbertv2.0 files
 $M/data/<corpus>/                prepare_data.py output: docs.tsv (row \t docid \t text), docids.txt,
                                  queries.tsv (qid \t text), qids.txt, qrels.tsv (qid \t docid \t rel>0)
 $M/enc/<corpus>/                 encoded files (below); <corpus> in msmarco_2m, fiqa, scifact
+$M/enc/msmarco_full/             full collection, variable length (last section)
 $M/enc/<corpus>/results/         float_top1000*.npz, binary_top1000*.npz, ref_binary_top1000.bin
 $M/enc/{scifact,fiqa}_L{180,300,512}/  sanity encodings at other doc_maxlen (emb only, no codes)
 ```
@@ -128,3 +127,64 @@ done
 $PY apps/maxsim/verify.py --enc $M/enc/msmarco_2m --nq 200 --ndocs 2000
 ```
 Baseline and engine commands: see [README.md](README.md).
+
+## Full collection: `enc/msmarco_full`
+
+All **8,841,823** MS MARCO passages; **row i = pid i** (line i of `collection.tsv` has pid i), so there is no
+`docids.txt`. Same checkpoint and the same MS MARCO terms (non-commercial research only) as above.
+
+### doc_maxlen = 180
+
+* The checkpoint's own `artifact.metadata` has `"doc_maxlen": 180, "query_maxlen": 32, "mask_punctuation": true,
+  "attend_to_mask_tokens": false`, and colbert-ai 0.2.22 builds its config from the checkpoint's, so an MS MARCO index
+  built with defaults inherits `doc_maxlen = 180` (the dataclass default in `settings.py` is 220).
+* The ColBERTv2 paper states 300 tokens only for BEIR/LoTTE and gives no explicit MS MARCO value, so 180 is the
+  setting of the official code and checkpoint, not a number printed in the paper. Cross-check: the total number of kept
+  tokens here, 596,847,412, is within 0.2 % of the PLAID paper's Table 1 figure for MS MARCO v1 (597.9 M embeddings).
+* colbert-ai tokenises `text` with `max_length = doc_maxlen - 1` and inserts `[D]` after `[CLS]`; `encode_full.py`
+  tokenises `". " + text` with `max_length = doc_maxlen` and overwrites the "." with `[D]`: the same sequence of at most
+  180 tokens including [CLS] [D] [SEP]. Punctuation and [PAD] vectors are dropped, [CLS]/[D]/[SEP] are kept.
+* Text: the raw `collection.tsv` text (only the trailing newline stripped), as colbert-ai reads it.
+
+### Files (little-endian, no headers)
+
+| file | shape / dtype | content |
+|---|---|---|
+| `doc_ntok.u8` | N = 8,841,823 x uint8 | tokens kept per passage (3..180) |
+| `doc_off.i64` | (N+1) x int64 | prefix offsets: passage p owns token rows `off[p] .. off[p+1]-1`; `off[N]` = T = 596,847,412 |
+| `doc_emb.f16` | T x 128 float16 (152.79 GB) | L2-normalised token vectors (normalised in fp32, stored as fp16), in pid order, tokens in position order |
+| `doc_bits.bin` | T x 16 uint8 (9.55 GB) | 128 sign bits per token: bit j = 1 iff the fp16 value of dim j > 0 (exact 0 -> 0); dim j is stored in byte j // 8, bit position j % 8 (LSB-first). The same as the first 16 bytes of a `doc_codes.bin` slot; no `~b` half, no padding |
+| `q_emb.f16` | 6980 x 32 x 128 float16 | dev.small query vectors (query augmentation: all 32 are real) |
+| `q_bits.bin` | 6980 x 32 x 16 uint8 | same bit convention |
+| `qids.txt`, `qrels.tsv` | text | dev.small qids in row order; `qid \t pid \t rel` (7,437 judgements) |
+| `tok/` | | intermediate BERT input ids; not needed after encoding |
+| `results/ref_binary_top1000.bin` | 6980 x 1000 x (int32 pid, int32 score) | exact binary MaxSim top-1000: score = sum over the 32 query tokens of max_j (128 - Hamming(q_i, d_j)), ordered by score descending, pid ascending |
+| `results/float_top1000.npz` | rows int32 (6980, 1000), scores fp32 | float exhaustive MaxSim (torch, fp16 GEMM) |
+| `results/binary_top1000_float_scores.npy` | 6980 x 1000 fp32 | float MaxSim of every binary top-1000 candidate (gives the re-rank for any k') |
+| `results/quality.json`, `results/parts/*.json` | | metrics, per-shard timing |
+
+`maxsim2` reads `doc_ntok.u8`, `doc_bits.bin`, `q_bits.bin` and, for the re-rank, `doc_emb.f16` and `q_emb.f16`.
+`gen_synth_full.py` writes a small synthetic directory in the same format.
+
+Length statistics (kept tokens per passage): mean 67.50, minimum 3, maximum 180
+(`results/maxsim_full_prep.txt`); the engine pads to 71.0 token slots per passage on average.
+
+### Commands
+
+```bash
+export BITCORE_DATA=$DATA; E=$DATA/maxsim/enc/msmarco_full; PY=${PY:-python3}
+# needs $DATA/maxsim/raw/msmarco/collection.tsv, $DATA/maxsim/model, and for the queries the prepare_data.py output
+# $DATA/maxsim/data/msmarco_2m/{queries.tsv,qids.txt,qrels.tsv} (dev.small; the same for the subset and the full collection)
+$PY apps/maxsim/encode_full.py tokenize --out $E --workers 160      # 50 s here (160 worker processes)
+for k in 0 1 2 3 4 5; do CUDA_VISIBLE_DEVICES=$k $PY apps/maxsim/encode_full.py encode --out $E --shard $k --nshards 6 & done; wait   # 125-145 s per shard
+CUDA_VISIBLE_DEVICES=0 $PY apps/maxsim/encode_full.py queries --out $E
+$PY apps/maxsim/verify_full.py --nq 300 --ndocs 3000                # file checks + numpy check of the reference (after full_search.py, see README.md)
+```
+
+Checks (`verify_full.py`, output in `results/maxsim_full_prep.txt`): offsets equal the cumulative token counts; on
+20,005 sampled passages the bits equal the signs of the embeddings and the vectors have unit norm; query bits equal the
+signs of the query embeddings; for 300 queries all 1000 reference entries are recomputed with numpy popcount and 3,000
+random passages per query never beat entry 1000.
+
+Reference searches, baselines, PLAID and the engine runs: [README.md](README.md), "Full MS MARCO collection".
+The PLAID index (22 GB) is written to `$DATA/maxsim/plaid_full/`.

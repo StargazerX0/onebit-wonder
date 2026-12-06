@@ -1,0 +1,71 @@
+# Full MS MARCO collection: data preparation, verification and PLAID index build logs (collected from the run logs; paths replaced by $DATA)
+
+## encode_full.py tokenize
+tokenize: 29.6s with 160 workers
+N=8841823 total_tokens(kept)=596847412 mean=67.503 max=180 input tokens=687989402 total 50.1s
+
+## encode_full.py encode, 6 shards on 6 GPUs (last line of each shard log)
+[shard 0] 1473638/1473638 docs 98996380 tok 133s 11103 docs/s
+[shard 1] 1473638/1473638 docs 99059581 tok 135s 10936 docs/s
+[shard 2] 1473638/1473638 docs 99409702 tok 135s 10890 docs/s
+[shard 3] 1473638/1473638 docs 100759872 tok 138s 10713 docs/s
+[shard 4] 1473638/1473638 docs 102988301 tok 145s 10132 docs/s
+[shard 5] 1473633/1473633 docs 95633576 tok 125s 11753 docs/s
+
+## files in $DATA/maxsim/enc/msmarco_full (bytes)
+9549558592 doc_bits.bin
+152792937472 doc_emb.f16
+8841823 doc_ntok.u8
+70734592 doc_off.i64
+3573760 q_bits.bin
+57180160 q_emb.f16
+
+## verify_full.py --nq 300 --ndocs 3000
+doc files OK on 20005 sampled docs (offsets, sign bits LSB-first, unit norm); N=8841823 T=596847412
+query files OK (6980 queries)
+reference top-1000 OK for 300 queries: 300000 entries recomputed with numpy popcount, 3000 random docs/query never beat entry 1000
+
+## full_search.py merge --kind binary (reference, 6 shards)
+binary torch wall 158 s fail=0
+max shard search s: 147.1775553226471
+merged (6980, 1000)
+
+## full_search.py evaluate
+float exhaustive                         {'MRR@10': 0.3992571746941384, 'R@50': 0.8678486150907355, 'R@100': 0.9159980897803249, 'R@1000': 0.9844317096466094, 'n_eval': 6980}
+binary exhaustive                        {'MRR@10': 0.38028175740210235, 'R@50': 0.8516833810888252, 'R@100': 0.9026265520534864, 'R@1000': 0.9791666666666666, 'n_eval': 6980}
+binary top-10 -> float rerank            {'MRR@10': 0.3949371219356904, 'R@50': 0.6624283667621775, 'R@100': 0.6624283667621775, 'R@1000': 0.6624283667621775, 'n_eval': 6980}
+binary top-20 -> float rerank            {'MRR@10': 0.3981456087688191, 'R@50': 0.7548591212989494, 'R@100': 0.7548591212989494, 'R@1000': 0.7548591212989494, 'n_eval': 6980}
+binary top-50 -> float rerank            {'MRR@10': 0.39892567198799395, 'R@50': 0.8516833810888252, 'R@100': 0.8516833810888252, 'R@1000': 0.8516833810888252, 'n_eval': 6980}
+binary top-100 -> float rerank           {'MRR@10': 0.3992101014235695, 'R@50': 0.8660577841451768, 'R@100': 0.9026265520534864, 'R@1000': 0.9026265520534864, 'n_eval': 6980}
+binary top-200 -> float rerank           {'MRR@10': 0.3992890685405022, 'R@50': 0.8669890162368673, 'R@100': 0.9136222540592169, 'R@1000': 0.9399594078319006, 'n_eval': 6980}
+binary top-500 -> float rerank           {'MRR@10': 0.3993224973848193, 'R@50': 0.8678486150907355, 'R@100': 0.9155682903533908, 'R@1000': 0.9675143266475644, 'n_eval': 6980}
+binary top-1000 -> float rerank          {'MRR@10': 0.3993224973848193, 'R@50': 0.8678486150907355, 'R@100': 0.9160697230181473, 'R@1000': 0.9791666666666666, 'n_eval': 6980}
+_float_top10_in_binary_top1000           0.9999283667621777
+
+## cpu_maxsim runs
+cpu_maxsim_t104_q200.log: {"threads": 104, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 10.337, "qps": 19.3482, "load_s": 2.0, "mismatches_vs_ref": 0, "loadavg_end": 35.5}
+cpu_maxsim_t104_q200_run2.log: {"threads": 104, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 10.242, "qps": 19.5273, "load_s": 1.9, "mismatches_vs_ref": 0, "loadavg_end": 50.2}
+cpu_maxsim_t104_q64_batch1.log: {"threads": 104, "nq": 64, "k": 1000, "qbatch": 1, "search_s": 5.193, "qps": 12.3241, "load_s": 1.9, "mismatches_vs_ref": 0, "loadavg_end": 56.4}
+cpu_maxsim_t104cores_q200.log: {"threads": 104, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 10.269, "qps": 19.4763, "load_s": 1.9, "mismatches_vs_ref": 0, "loadavg_end": 59.6}
+cpu_maxsim_t1_q64.log: loaded N=8841823 T=596847412 (9.5 GB) in 3.9s, threads=1
+{"threads": 1, "nq": 64, "k": 1000, "qbatch": 64, "search_s": 258.675, "qps": 0.2474, "load_s": 3.9, "mismatches_vs_ref": 0, "loadavg_end": 18.3}
+cpu_maxsim_t208_q200.log: {"threads": 208, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 13.609, "qps": 14.6963, "load_s": 2.0, "mismatches_vs_ref": 0, "loadavg_end": 75.4}
+cpu_maxsim_t208_q200_run2.log: {"threads": 208, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 13.848, "qps": 14.4423, "load_s": 2.0, "mismatches_vs_ref": 0, "loadavg_end": 41.7}
+cpu_maxsim_t32_q200.log: {"threads": 32, "nq": 200, "k": 1000, "qbatch": 200, "search_s": 26.610, "qps": 7.5159, "load_s": 2.2, "mismatches_vs_ref": 0, "loadavg_end": 21.6}
+
+## PLAID index build (colbert-ai 0.2.22, plaid_full.py index --nranks 6): selected lines of the build log
+[Dec 06, 22:20:38] [1] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 86,874
+[Dec 06, 22:20:38] [4] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 86,934
+[Dec 06, 22:20:38] [2] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 87,171
+[Dec 06, 22:20:38] [5] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 86,538
+[Dec 06, 22:20:38] [0] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 86,559
+[Dec 06, 22:20:38] [3] 		 avg_doclen_est = 67.48592122395833 	 len(local_sample) = 87,097
+[Dec 06, 22:20:40] [0] 		 Creating 262,144 partitions.
+[Dec 06, 22:20:40] [0] 		 *Estimated* 596,698,570 embeddings.
+[torch_gpu_kmeans] n=35121672 dim=128 k=262144 niter=20
+[torch_gpu_kmeans] iter 0: obj=1.4856e+07 empty=1 17.6s
+[torch_gpu_kmeans] iter 19: obj=8.9126e+06 empty=12 17.5s
+[Dec 06, 22:26:50] [0] 		 #> Saving chunk 0: 	 25,000 passages and 1,596,688 embeddings. From #0 onward.
+[Dec 06, 22:38:47] [0] 		 #> Saving the indexing metadata to $DATA/maxsim/plaid_full/plaid/indexes/msmarco_full.nbits2.dl180/metadata.json ..
+index_time.json: {"index_build_s": 1177.5797853469849, "nranks": 6}
+index directory size: 22G

@@ -41,7 +41,7 @@ Two further hardware limits:
 
 | # | Application | Mapping | Verdict | Basis |
 |---|---|---|---|---|
-| 1 | **LLM retrieval: exhaustive binary late interaction (Hamming MaxSim for ColBERT/ColPali)** | Exact (on the binarized representation) | **Works; the most promising** | Prototype, measured: exhaustive search over 2M passages at 1,690 QPS, 9.5–42× the FP16 implementations on the same GPU; binary top-100 + float rerank gives the same quality as exhaustive float search |
+| 1 | **LLM retrieval: exhaustive binary late interaction (Hamming MaxSim for ColBERT/ColPali)** | Exact (on the binarized representation) | **Works for batched search; the most promising** | Measured on the full MS MARCO collection (8.8M passages, no index): binary top-100 + float rerank at 510 QPS on one H100 with MRR@10 0.3991 (float exhaustive 0.3993), 16× the FP16 kernel on the same GPU. One query at a time it is in the same latency range as PLAID on the same machine, and the rerank needs 153 GB of float vectors in host memory. Not a new idea: see colsearch, Bi-ColBERT, Milvus, Vespa |
 | 2 | **LLM retrieval: single-vector binary embeddings, first stage + rerank (RAG)** | Exact (on the binarized representation) | **Works (large batches)** | Measured: 1e7 database, recall@10 0.993 at 98,600 QPS, ~12× HNSW at similar recall (`results/retrieval_bitcore.csv`, `results/retrieval_hnsw.csv`) |
 | 3 | **Robotics: exact brute-force matching of 256-bit ORB/BRIEF descriptors against a whole map (relocalization / loop closure / place recognition, server side)** | Exact, K=256 with no waste | **Partly works** | Prototype, measured: 2,000 descriptors per frame against 2.8–7.0M map descriptors, exact top-2 in 1.4–2.7 ms (18–52× CPU brute force, comparable to the DBoW2 bag of words at 1.2–1.6 ms); recall at 100% precision is higher than bag of words on 3 of 4 sequences and lower on 1 |
 | 4 | LLM training-data near-duplicates / benchmark contamination audit (exhaustive 1-bit MinHash comparison) | Exact (on the signatures) | **Works, but speed is not the selling point** | Prototype, measured: 10M C4 documents, 5×10¹³ pairs in 12.7 s; production LSH configurations miss 8–37% of the J ≥ 0.8 pairs, but LSH itself takes only 1–7 s on CPU |
@@ -53,7 +53,7 @@ Two further hardware limits:
 | 10 | Semantic cache / KV-cache lookup, kNN-LM | – | Does not work | Single queries (rule 1) |
 | 11 | Hyperdimensional computing (HDC), iris codes, nearest codeword for error-correcting codes, binary-hash recommenders | Exact | Mappable, but problems are usually too small; not built | See the survey |
 
-## 2. Prototype A (LLM): exhaustive binary ColBERT MaxSim retrieval — works
+## 2. Application A (LLM): exhaustive binary ColBERT MaxSim retrieval — works for batched search
 
 **Problem.** Late-interaction models (ColBERT, ColPali) store tens to over a thousand token vectors per document,
 and score with `score(q,d) = Σ_i max_j <q_i, d_j>`. Exact scoring is expensive, so production systems use
@@ -62,53 +62,84 @@ Hamming MaxSim (the survey quotes Vespa's published figure of ~2×10⁸ Hamming 
 
 **Mapping.** Taking the sign of a token vector gives 128 bits, stored as `[b, ~b]` for 256 bits in total. Then
 `popcount(q AND d) = 128 − Hamming`, with no popcount correction needed; K=256 is exactly one `wgmma`, and
-zero-padded token slots score 0, so they never become the max. One document = one 128-column database tile; two
-queries (2×32 tokens) = one 64-row query tile. The whole epilogue stays in registers: max over 128 columns per row
-(16 accumulators per thread + a 4-way shuffle), sum over 32 rows (warp shuffle), then the same candidate buffer as
-the engine's top-k. Code: `apps/maxsim/maxsim.cu` (about 150 lines).
+zero-padded token slots score 0, so they never become the max. Two queries (2×32 tokens) = one 64-row query tile.
+Documents are packed by length: a document with n tokens takes ⌈n/8⌉ blocks of 8 token vectors, documents are
+grouped into length classes, and each class uses a `wgmma` whose N covers whole documents. The whole epilogue stays
+in registers: max over a document's columns per row, sum over the 32 rows of a query, then the same candidate
+buffer as the engine's top-k. A second stage reranks the k′ binary candidates with float MaxSim (float16 vectors
+gathered from host memory, FP32 SGEMM on the GPU). Code: `apps/maxsim/maxsim2.cu` (about 300 lines); the earlier
+fixed-slot prototype (128 token slots per document, binary stage only) is `apps/maxsim/maxsim.cu`.
 
-**Data.** ColBERTv2 (`colbert-ir/colbertv2.0`) encodings of a 2,007,011-passage subset of MS MARCO passage (the
-first 2M passages plus every relevant passage of dev.small, doc_maxlen=128) and the 6,980 dev.small queries. Data
-preparation, the PyTorch baselines and the quality evaluation are in `apps/maxsim/` (`README.md`, `DATA.md`).
-Because this is a subset, absolute MRR is much higher than on the full 8.8M collection (published ~0.397); only
-relative comparisons are meaningful.
+**Data.** ColBERTv2 (`colbert-ir/colbertv2.0`) encodings of the full MS MARCO passage collection: 8,841,823
+passages, 596.8M token vectors (mean 67.5 per passage), doc_maxlen = 180, and the 6,980 dev.small queries. Data
+preparation, baselines and quality evaluation are in `apps/maxsim/` (`README.md`, `DATA.md`).
 
-**Measured** (one H100; `results/maxsim_bitcore.csv`, `results/maxsim_baselines.csv`)
+**Measured: batched throughput** (H100 80GB; all 6,980 queries in one batch; query encoding excluded;
+`results/maxsim_full_bitcore.csv`, `results/maxsim_full_bitcore_quality.txt`, `results/maxsim_full_baselines.csv`)
 
-| Method | MRR@10 | R@100 | QPS (2M passages, exhaustive) |
-|---|---|---|---|
-| Float MaxSim, exhaustive, PyTorch FP16 GEMM | 0.6584 | 0.9678 | 39.9 |
-| Float MaxSim, exhaustive, our own Triton FP16 kernel | 0.6584 | 0.9678 | 177.1 |
-| Binary MaxSim, exhaustive, PyTorch (±1 FP16 GEMM) | 0.6318 | 0.9618 | 39.2 |
-| Binary MaxSim, exhaustive, Triton (±1 FP16) | 0.6318 | 0.9618 | 163.9 |
-| **Binary MaxSim, exhaustive, 1-bit tensor core (this prototype)** | 0.6318 | 0.9618 | **1,690** (same for top-10/100/1000; 3.4e9 document scores/s, 1.4e13 token pairs/s) |
-| Binary top-50 → float MaxSim rerank | 0.6582 | 0.9372 | rerank stage alone 210,000 QPS (torch); not a bottleneck |
-| Binary top-100 → float MaxSim rerank | 0.6584 | 0.9618 | rerank stage alone 106,000 QPS |
+| Method | QPS, 1 GPU | QPS, 6 GPUs | MRR@10 | R@100 | R@1000 |
+|---|---|---|---|---|---|
+| Engine: binary exhaustive top-1000, no rerank | 540.7 | 3,085 | 0.3803 | 0.9026 | 0.9792 |
+| **Engine: binary top-100 → float rerank** | **509.5** | **2,485** | **0.3991** | 0.9026 | – |
+| Engine: binary top-1000 → float rerank | 325.9 | 939 | 0.3992 | 0.9161 | 0.9792 |
+| Float MaxSim, exhaustive, our own Triton FP16 kernel | 31.8 | – | 0.3992 | 0.9160 | 0.9844 |
+| Float MaxSim, exhaustive, PyTorch FP16 GEMM | 8.9 | 35.8 (4 GPUs) | 0.3993 | 0.9160 | 0.9844 |
+| Binary MaxSim, exhaustive, Triton (±1 FP16) | 35.9 | – | 0.3803 | 0.9026 | 0.9792 |
+| Binary MaxSim, exhaustive, CPU AVX-512 VPOPCNTDQ, 104 cores | 19.5 | – | 0.3803 | | |
+| ColBERTv2 paper (published, arXiv:2112.01488) | – | – | 0.397 | – | 0.984 |
 
-- Correctness: for all 6,980 queries, the top-1000 (document id + score) is element-wise identical to the PyTorch
-  reference (ties broken towards the smaller document id); on synthetic data it matches CPU brute force.
-- **9.5×** the fastest FP16 implementation on the same GPU (Triton) and **42×** PyTorch. Binary top-100 + float
-  rerank gives exactly the MRR@10 of exhaustive float search (0.6584).
-- Batch size: batches of 64 queries still run at 1,668 QPS; batches of 2 run at 740 QPS (2.7 ms per batch).
-  Each query is by itself a small matrix product of 32 × (2M × ~70) tokens, so rule 1 is satisfied naturally.
-  This is why late interaction suits the engine better than single-vector retrieval.
-- Memory: binary codes take 4 KB per document (a fixed 128 token slots per document), so 2M documents take
-  8.2 GB; the full 8.8M collection would take about 36 GB, which fits on one GPU. The same representation in
-  float16 would need ~154 GB. Extrapolating the measured throughput linearly, the full 8.8M collection would run at
-  about 380 QPS. **This is an estimate, not a measurement; measured full-collection numbers will replace it.**
-- PLAID: the published number (Santhanam et al., arXiv:2205.09707, Table 3; **not measured by this project**;
-  full 8.8M collection on a TITAN V) is 38.4 ms per query ≈ 26 QPS at MRR@10 0.398. Hardware and collection size
-  differ, so it cannot be compared directly. **There is no same-machine PLAID baseline:** indexing the 2M subset
-  with the official `colbert-ai` was still in the first round of CPU k-means after 68 minutes and was stopped (see
-  "PLAID baseline" in `docs/negative_results.md`), so this document has no measured PLAID numbers.
-- Not done: ColPali (~1,030 patches per page, so one document spans several tiles); doc_maxlen > 128. Switching
-  from a fixed 128 slots to variable length could save roughly half the compute (the average is ~70 tokens).
-- Limitations: at K=256 the fused epilogue takes more than half of the time (3.5e15 bit-MAC/s = 46% of peak);
-  binarization itself costs 2.7 MRR points, which have to be recovered by float reranking.
+**Measured: one query at a time, against PLAID on the same machine** (one H100; PLAID = official colbert-ai
+0.2.22 with nbits = 2, which searches one query at a time)
 
-**Verdict: works.** "Exhaustive binary MaxSim + a small float rerank" reaches the quality of exhaustive float
-search on one H100, at about 10× the throughput of an FP16 tensor-core implementation, with no index. The survey
-found no prior work in this direction (the existing GPU MaxSim kernels are all FP16/INT8).
+| Method | Search latency, mean / p99 | QPS | MRR@10 | R@100 | R@1000 |
+|---|---|---|---|---|---|
+| Engine, k′ = 10 | 6.94 / 8.13 ms | 144 | 0.3949 | – | – |
+| Engine, k′ = 100 | 7.23 / 7.37 ms | 138 | 0.3991 | 0.9026 | – |
+| Engine, k′ = 1000 | 10.84 / 11.74 ms | 92 | 0.3992 | 0.9161 | 0.9792 |
+| PLAID k = 10, defaults | 6.5 / 9.6 ms | 154.5 | 0.3925 | – | – |
+| PLAID k = 100, defaults | 9.0 / 14.0 ms | 111.5 | 0.3956 | 0.9059 | – |
+| PLAID k = 1000, defaults | 16.1 / 26.4 ms | 62.1 | 0.3958 | 0.9125 | 0.9758 |
+| PLAID k = 1000, ncells 8, ndocs 16384 | 31.3 / 50.1 ms | 31.9 | 0.3960 | 0.9132 | 0.9835 |
+
+- **Batched vs one at a time.** The 510 QPS figure is batched throughput. colbert-ai has no batched search, so
+  "510 vs 62–155 QPS" compares two different operating modes. One query at a time, the engine and PLAID are in the
+  same latency range (6.9–10.8 ms vs 6.5–16.1 ms), with MRR@10 0.002–0.004 higher for the engine; a single query is
+  bound by reading 20 GB of codes (rule 1), not by the tensor core.
+- **Same GPU, FP16.** Binary top-100 + float rerank is 16× the fused FP16 Triton kernel (31.8 QPS) and 57× PyTorch
+  (8.9 QPS) at the same MRR@10 to within 0.0002.
+- **Quality.** Sign binarization alone costs 0.019 MRR@10 (0.3803 vs 0.3993); reranking the binary top-100 recovers
+  it. Recall@1000 is capped by the binary stage (0.9792 vs 0.9844 for float exhaustive).
+- **Correctness.** For all 6,980 queries the binary top-1000 (passage id + score) is element-wise identical to the
+  PyTorch reference on 1, 5 and 6 GPUs; the CPU baseline returns the same lists. The float rerank computes in FP32
+  on FP16 vectors and is not element-exact against an FP16 reference (MRR@10 differs by at most 0.0001).
+- **Memory and build time.** No index: reading the codes takes 4 s and packing + upload 9 s. The codes take
+  20.1 GB of GPU memory (9.55 GB on disk). **The float rerank keeps 152.8 GB of float16 token vectors in host
+  memory**; PLAID's index is 22 GB and took 1,177.6 s to build on 6 H100s.
+- **Multi-GPU.** 5.7× on 6 GPUs for the binary stage, 4.9× end to end at k′ = 100 and 2.9× at k′ = 1000: the
+  host-side gather for the rerank does not scale with the GPUs.
+- **Variable length.** The fixed 128-slot layout needs 36.2 GB and runs at 350.5 QPS; the length-class layout
+  needs 20.1 GB and runs at 540.7 QPS.
+- **PLAID caveat.** The PLAID run replaces colbert-ai's faiss k-means with a GPU Lloyd k-means in torch (only
+  faiss-cpu was available) and raises a timeout; everything else is the official code, and the run reproduces the
+  published quality (k = 1000: 0.3958 / 0.9125 / 0.9758 vs 0.398 / 0.913 / 0.975).
+- Earlier subset run (`maxsim`, 2,007,011 passages, fixed slots, binary stage only): 1,690 QPS, 9.5× the Triton FP16
+  kernel on the same GPU (`results/maxsim_bitcore.csv`, `results/maxsim_baselines.csv`).
+- Not done: ColPali (~1,030 patches per page; documents above 256 token slots need a cross-tile row max).
+- Limitations: at K=256 the fused epilogue dominates (2.8e15 bit-MAC/s = 36% of the register-loop peak).
+
+**Verdict: works for batched search.** "Exhaustive binary MaxSim + a small float rerank" reaches the quality of
+exhaustive float search on the full collection on one H100, at 16× the throughput of an FP16 tensor-core
+implementation, with no index. It does not beat PLAID on single-query latency, and it pays for the rerank with
+153 GB of host memory.
+
+**Related work.** This is not the first binary or exhaustive late-interaction system. colsearch (open source, 2026)
+already runs a fused MaxSim on H100 binary tensor cores with warp-level `mma.sync ... b1.b1.and.popc` (ternary
+documents × 4 query bit-planes, corpora up to about 0.52M documents). Bi-ColBERT (AACL-IJCNLP 2022) binarizes ColBERT
+tokens and scores with XNOR-popcount on the CPU; Milvus ships a `MAX_SIM_HAMMING` metric; Vespa runs Hamming MaxSim
+on the CPU with a float rerank. Exhaustive float/INT8 GPU MaxSim kernels exist as well (Flash-MaxSim, TileMaxSim).
+What differs here, to our knowledge: the warpgroup `wgmma` path, symmetric 1-bit × 1-bit scoring, a full MS MARCO
+run with quality set against the official numbers, and a same-machine PLAID comparison. Details:
+[`maxsim_prior_work.md`](maxsim_prior_work.md).
 
 ## 3. Prototype B (robotics): exact matching of ORB descriptors against a whole map (KITTI relocalization) — partly works
 
@@ -271,7 +302,7 @@ cores. See also `docs/negative_results.md`.
 ## 6. Open directions (no prototype yet, in order of priority)
 
 1. **ColPali / long-document MaxSim:** ~1,030 patches per page, so a document spans several tiles and needs a
-   cross-tile row max; visual document retrieval is exactly where Vespa uses binary MaxSim.
+   cross-tile row max (`maxsim2` handles up to 256 token slots per document); visual document retrieval is exactly where Vespa uses binary MaxSim.
 2. **Phased LD r²** (1000 Genomes chr22, ~1.8M variants × 5,008 haplotypes): K = 5,120, M = N = 1.8M, pure
    AND+popcount; needs a fused "r² ≥ threshold" epilogue (an integer inequality on the popcounts). The survey
    estimates ~1.5 hours on one GPU (**estimate**; this figure is for the whole genome, ~1.2e8 variants, while chr22

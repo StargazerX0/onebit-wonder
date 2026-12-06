@@ -146,7 +146,7 @@ No code was written for these; the conclusions come from published literature pl
   counting on 1-bit tensor cores; it is not new.
 - Details: [`applications.md`](applications.md) and [`applications_survey.md`](applications_survey.md).
 
-## 11. A same-machine PLAID baseline (official colbert-ai, 2M-passage subset) was not obtained
+## 11. A same-machine PLAID baseline with stock colbert-ai (2M-passage subset) was not obtained
 
 - **Idea.** Compare the exhaustive binary MaxSim against a PLAID run (the standard approximate retrieval for ColBERTv2)
   measured on the same machine, rather than only citing the paper.
@@ -158,6 +158,46 @@ No code was written for these; the conclusions come from published literature pl
 - **Why.** Only faiss-cpu was available, so k-means with 131k centroids ran on the CPU (the process used only ~8 cores,
   and the machine had other load); the GPU held only 1.6 GB and stayed at 0% utilization. Making it work would require
   faiss-gpu or a custom GPU k-means; this was not pursued.
-- **Consequence.** Only the published PLAID number is cited (arXiv:2205.09707: full 8.8M-passage collection, TITAN V,
-  38.4 ms per query). Hardware and collection size differ, so it is **not directly comparable** with the 1,690 QPS
-  measured here on the 2M subset ([`results.md`](results.md#55-binary-colbert-maxsim-exhaustive-late-interaction-2m-passage-subset)).
+- **Consequence.** No PLAID numbers exist for the 2M subset. On the full collection the comparison was obtained later
+  by replacing colbert-ai's k-means with a GPU implementation (item 14 below;
+  [`results.md`](results.md#55-binary-colbert-maxsim-exhaustive-late-interaction-full-ms-marco-collection)).
+
+## 12. Covering more documents with one wider `wgmma` in the variable-length MaxSim kernel
+
+- **Idea.** The variable-length MaxSim kernel issues one `wgmma` per 16 token blocks (N <= 128). Widening N to 192 or
+  256 lets one instruction cover more documents and reduces the number of instructions and operand loads.
+- **Expectation.** 10-30% more throughput.
+- **Measured** (full MS MARCO collection, one GPU, binary top-1000; **no raw file** for the two variants). Default:
+  540.7 QPS (`maxsim_full_bitcore.csv`); the two wider variants: 544.1 and 527.9 QPS. No gain.
+- **Why.** The bottleneck is the epilogue, not `wgmma`: every document needs a row max over its accumulators and warp
+  shuffles for the per-query sum. The kernel runs at 2.8e15 bit-MAC/s, about 36% of the register-loop peak (7.69e15).
+  A wider N only concentrates the same epilogue work and uses more accumulator registers.
+- **Toolchain limit found on the way.** `ptxas` accepts any multiple of 8 for the `wgmma` N up to 64, but only
+  multiples of 16 above 64 (`.m64n120k256` is rejected as an unknown modifier), so longer length classes are rounded
+  up to a multiple of 16 and the extra columns are discarded.
+- The number of document blocks per CTA (`LB`) was also swept: 64 / 128 / 256 / 384 gave 514 / 541 / 437 / 337 QPS
+  (**no raw file**); 128 is the default.
+
+## 13. Small-batch latency was dominated by OpenMP thread teams, not by the GPU
+
+- **Observation.** With one query per batch the float re-rank first took 6.6 ms per query although the GPU work is
+  about 0.3 ms; with 64 queries per batch on several GPUs a batch took about 2.7x longer than the scaling from one
+  GPU suggested (**no raw file** for these first measurements).
+- **Why.** A nested `omp parallel` in the re-rank created a new thread team on every call, and the host-side merge of
+  the per-GPU results kept resizing the team on a 208-thread machine.
+- **Fix (in the released code).** The inner loop runs serially below 4,096 candidates, and the merge runs serially
+  below 1,024 queries and with a fixed 16 threads otherwise. Result: 7.23 ms per single query end to end on one GPU
+  and 25.8 ms per batch of 64 on six GPUs (`maxsim_full_bitcore.csv`).
+
+## 14. The PLAID index build needed three attempts and a modified colbert-ai
+
+- **What failed.** (a) A first GPU k-means in FP32 ran out of GPU memory at 262,144 centroids; it was changed to FP16
+  distances in chunks of 8,192 points. (b) While rank 0 runs k-means, the other five ranks wait in an NCCL all-reduce,
+  and the default 10-minute timeout killed the job; the timeout was raised to 3 hours. (c) colbert-ai compiles C++
+  extensions at run time and needs `ninja` on the PATH.
+- **Consequence.** The PLAID baseline is not a stock colbert-ai run: the k-means implementation differs from faiss
+  (empty clusters keep their old centroid; 12 of 262,144 were empty at the end). Its quality matches the paper
+  (k = 1000: MRR@10 0.3958 vs 0.398, R@1000 0.9758 vs 0.975; `maxsim_full_baselines.csv`, `maxsim_full_prep.txt`).
+- **Also not fixed.** In the fixed 128-slot mode of `maxsim2` (`fixed=1`), 6 queries overflowed their candidate
+  buffer on the full collection (the buffer sizes are tuned for the variable-length mode). That mode is kept only as a
+  timing baseline (`exact = 0` in its CSV row).
