@@ -192,13 +192,3 @@ No dataset is included; each application's `DATA.md` / `README.md` has download 
 | KITTI odometry, C4, ORBvoc | experiments | CC BY-NC-SA 3.0; ODC-By; GPLv3 (baseline input only, not included) |
 
 The code is MIT-licensed ([LICENSE](LICENSE)).
-
-## Citation
-
-```bibtex
-@misc{onebitwonder,
-  title  = {One-Bit Wonder: an exact binary-similarity engine on the H100 1-bit tensor core},
-  author = {StargazerX0},
-  year   = {2026}
-}
-```
